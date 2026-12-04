@@ -1,0 +1,9 @@
+{
+  "name": "nathanael-figtree-photobooth",
+  "version": "1.0.0",
+  "private": true,
+  "description": "拿但葉與無花果樹｜你來看！互動拍貼機 (Vercel + Vercel Blob)",
+  "dependencies": {
+    "@vercel/blob": "^0.27.0"
+  }
+}
