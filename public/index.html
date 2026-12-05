@@ -559,7 +559,7 @@
       isMirror: true,
       isMockMode: false,
       isCountingDown: false,
-      selectedFrameId: 'taiwan-fig',
+      selectedFrameId: 'jesus-heart-hand',
       frames: [], // 存放內建與自訂相框
       // 語音設定
       voiceText: '你在無花果樹底下，我就看見你了。',
@@ -703,8 +703,23 @@
       c.restore();
     }
 
-    // 定義 3 款內建相框
+    function createBuiltinImageFrame(id, name, imgSrc) {
+      const img = new Image();
+      img.src = imgSrc;
+      return {
+        id,
+        name,
+        type: 'builtin-image',
+        imgSrc,
+        imgElement: img,
+        thumbUrl: imgSrc
+      };
+    }
+
+    // 定義 5 款內建相框（2 款透明 PNG 圖檔 + 3 款程式繪製相框）
     const BUILTIN_FRAMES = [
+      createBuiltinImageFrame('jesus-heart-hand', '耶穌手比愛心', 'frames/1.png'),
+      createBuiltinImageFrame('jesus-big-heart', '耶穌頭上大愛心', 'frames/2.png'),
       {
         id: 'taiwan-fig',
         name: '守望台灣 × 無花果樹',
@@ -848,7 +863,7 @@
 
     // --- 5. 生成相框縮圖與渲染選擇器 ---
     function generateThumbnailDataUrl(frameObj) {
-      if (frameObj.type === 'custom') return frameObj.imgSrc;
+      if (frameObj.type === 'custom' || frameObj.type === 'builtin-image') return frameObj.imgSrc;
       const thumbCanvas = document.createElement('canvas');
       thumbCanvas.width = 320;
       thumbCanvas.height = 240;
@@ -1481,7 +1496,7 @@
       if (activeFrame) {
         if (activeFrame.type === 'builtin') {
           activeFrame.draw(ctx, CANVAS_W, CANVAS_H);
-        } else if (activeFrame.type === 'custom' && activeFrame.imgElement) {
+        } else if ((activeFrame.type === 'custom' || activeFrame.type === 'builtin-image') && activeFrame.imgElement && activeFrame.imgElement.complete && activeFrame.imgElement.naturalWidth > 0) {
           ctx.drawImage(activeFrame.imgElement, 0, 0, CANVAS_W, CANVAS_H);
         }
       }
