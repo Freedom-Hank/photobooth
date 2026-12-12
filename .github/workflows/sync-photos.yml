@@ -1,0 +1,34 @@
+name: Sync Photobooth Photos to Google Drive
+
+on:
+  # 支援手動在 GitHub Actions 頁面點「Run workflow」立即搬移一次
+  workflow_dispatch:
+  # 每 10 分鐘自動執行一次（活動結束後可將下方兩行註解或於 Actions 頁面停用，以節省 Vercel Blob list 次數）
+  schedule:
+    - cron: '*/10 * * * *'
+
+jobs:
+  sync-to-drive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger /api/sync-drive on Vercel
+        env:
+          VERCEL_APP_URL: ${{ secrets.VERCEL_APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$VERCEL_APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Missing VERCEL_APP_URL or CRON_SECRET in GitHub Secrets."
+            exit 1
+          fi
+          BASE_URL="${VERCEL_APP_URL%/}"
+          HTTP_CODE=$(curl -sS -o response.json -w "%{http_code}" -X POST \
+            "${BASE_URL}/api/sync-drive" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json")
+          echo "HTTP Status: $HTTP_CODE"
+          cat response.json
+          echo ""
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            exit 1
+          fi
