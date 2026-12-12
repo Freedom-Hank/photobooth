@@ -25,11 +25,6 @@
     // =========================================================================
     const VERCEL_UPLOAD_API_URL = '';
 
-    // =========================================================================
-    // ☁️ Google 雲端硬碟自動上傳設定（備用：當未部署在 Vercel 時使用）
-    // =========================================================================
-    const GOOGLE_DRIVE_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbz0OCTovuQr1F4A5aH7IS-tFBd5EDLps9VxBrZ0jIoy0Op3zzNAbF-tBdL2pVwrpaz_VA/exec';
-
     tailwind.config = {
       theme: {
         extend: {
@@ -325,8 +320,7 @@
         <!-- 右側：手機掃碼儲存 QR Code 區 -->
         <div
           class="md:col-span-5 w-full rounded-2xl bg-olive-950/70 border border-gold-500/30 p-5 flex flex-col items-center justify-center text-center">
-          <span class="text-xs font-bold uppercase tracking-wider text-gold-400 mb-1">📱 手機掃碼直接帶走</span>
-          <p class="text-xs text-cream-200/75 mb-3">用手機相機掃描即可開啟並儲存照片</p>
+          <span class="text-xs font-bold uppercase tracking-wider text-gold-400 mb-3">📱 手機掃碼直接帶走</span>
 
           <!-- QR Code 容器 -->
           <div class="relative w-48 h-48 rounded-2xl bg-white p-3 shadow-lg flex items-center justify-center">
@@ -352,11 +346,6 @@
               </button>
             </div>
           </div>
-
-          <p id="qrHintText" class="text-[11px] text-cream-200/70 mt-3 leading-relaxed">
-            開啟連結後點擊下載或長按圖片即可存入相簿<br />
-            <span class="text-gold-400/90">（暫存連結約保留 60 分鐘）</span>
-          </p>
         </div>
       </div>
 
@@ -561,26 +550,17 @@
       isCountingDown: false,
       selectedFrameId: 'jesus-heart-hand',
       frames: [], // 存放內建與自訂相框
-      // 語音設定
-      voiceText: '你在無花果樹底下，我就看見你了。',
-      selectedVoiceURI: '',
-      voiceRate: 0.85,
-      voicePitch: 0.9,
+      // 語音設定（內建溫柔男聲）
       customAudioUrl: BUILTIN_WELCOME_AUDIO_DATA_URI,
-      customAudioName: '內建溫柔男聲 (audio.mp3)',
-      isBuiltinAudio: true,
       currentAudioEl: null,
-      // QR Code 上傳設定（優先 Vercel API，其次 Google Drive / ImgBB）
+      // QR Code 上傳設定（Vercel Blob API）
       vercelUploadUrl: (typeof VERCEL_UPLOAD_API_URL === 'string' && VERCEL_UPLOAD_API_URL.trim())
         ? VERCEL_UPLOAD_API_URL.trim()
         : ((window.location.protocol === 'http:' || window.location.protocol === 'https:') &&
            !['localhost', '127.0.0.1'].includes(window.location.hostname)
             ? '/api/upload'
             : ''),
-      gasWebAppUrl: (typeof GOOGLE_DRIVE_UPLOAD_URL === 'string' && GOOGLE_DRIVE_UPLOAD_URL.trim())
-        ? GOOGLE_DRIVE_UPLOAD_URL.trim()
-        : (localStorage.getItem('entrance_gas_webapp_url') || ''),
-      imgbbApiKey: localStorage.getItem('entrance_imgbb_api_key') || '',
+      isUploading: false,
       lastSnapshotBlob: null,
       lastSnapshotFilename: '',
       // 本機自動存檔資料夾與相簿
@@ -621,87 +601,7 @@
       }, 2800);
     }
 
-    // --- 4. 內建 3 款藝術相框繪製引擎 (純 Canvas 向量繪製) ---
-
-    // 輔助函式：繪製無花果葉片圖案
-    function drawFigLeaf(c, x, y, scale, rotation, fillColor, strokeColor) {
-      c.save();
-      c.translate(x, y);
-      c.rotate(rotation);
-      c.scale(scale, scale);
-
-      c.beginPath();
-      c.moveTo(0, 45);
-      // 左側葉裂曲線
-      c.bezierCurveTo(-18, 40, -45, 25, -42, 8);
-      c.bezierCurveTo(-40, -2, -22, 2, -25, -8);
-      c.bezierCurveTo(-52, -15, -55, -42, -32, -48);
-      c.bezierCurveTo(-20, -52, -14, -35, -10, -42);
-      // 頂端主葉裂
-      c.bezierCurveTo(-18, -72, 18, -72, 10, -42);
-      // 右側葉裂曲線
-      c.bezierCurveTo(14, -35, 20, -52, 32, -48);
-      c.bezierCurveTo(55, -42, 52, -15, 25, -8);
-      c.bezierCurveTo(22, 2, 40, -2, 42, 8);
-      c.bezierCurveTo(45, 25, 18, 40, 0, 45);
-      c.closePath();
-
-      c.fillStyle = fillColor;
-      c.fill();
-      if (strokeColor) {
-        c.lineWidth = 2;
-        c.strokeStyle = strokeColor;
-        c.stroke();
-      }
-
-      // 葉脈
-      c.beginPath();
-      c.moveTo(0, 55);
-      c.lineTo(0, -52);
-      c.moveTo(0, 12);
-      c.lineTo(-28, -28);
-      c.moveTo(0, 12);
-      c.lineTo(28, -28);
-      c.strokeStyle = strokeColor || 'rgba(255,255,255,0.35)';
-      c.lineWidth = 1.8;
-      c.stroke();
-
-      c.restore();
-    }
-
-    // 輔助函式：繪製台灣本島藝術剪影與守護光暈
-    function drawTaiwanSilhouette(c, x, y, scale) {
-      c.save();
-      c.translate(x, y);
-      c.scale(scale, scale);
-
-      // 溫暖守護光暈
-      const grad = c.createRadialGradient(0, 0, 8, 0, 0, 78);
-      grad.addColorStop(0, 'rgba(223, 182, 115, 0.55)');
-      grad.addColorStop(1, 'rgba(223, 182, 115, 0)');
-      c.fillStyle = grad;
-      c.beginPath();
-      c.arc(0, 0, 78, 0, Math.PI * 2);
-      c.fill();
-
-      // 台灣本島簡約輪廓路徑
-      c.beginPath();
-      c.moveTo(12, -58); // 富貴角
-      c.bezierCurveTo(26, -50, 32, -35, 28, -15); // 宜蘭/花蓮
-      c.bezierCurveTo(24, 10, 16, 35, 8, 56); // 台東/恆春
-      c.bezierCurveTo(2, 62, -4, 55, -8, 42); // 高雄/屏東
-      c.bezierCurveTo(-18, 25, -26, 5, -24, -15); // 台南/雲林/彰化
-      c.bezierCurveTo(-20, -32, -8, -48, 12, -58); // 台中/新竹/桃園
-      c.closePath();
-
-      c.fillStyle = '#DFB673';
-      c.fill();
-      c.lineWidth = 2.5;
-      c.strokeStyle = '#FAF7F2';
-      c.stroke();
-
-      c.restore();
-    }
+    // --- 4. 內建 5 款相框載入 ---
 
     function createBuiltinImageFrame(id, name, imgSrc) {
       const img = new Image();
@@ -1068,153 +968,17 @@
       }
     }
 
-    async function saveCustomAudioToDB(file) {
-      try {
-        const db = await openAudioDB();
-        const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
-        tx.objectStore(AUDIO_STORE_NAME).put({ name: file.name, blob: file }, AUDIO_KEY);
-      } catch (e) {
-        console.warn('無法儲存音檔至本機資料庫:', e);
-      }
-    }
-
-    async function loadCustomAudioFromDB() {
-      try {
-        const db = await openAudioDB();
-        const tx = db.transaction(AUDIO_STORE_NAME, 'readonly');
-        const req = tx.objectStore(AUDIO_STORE_NAME).get(AUDIO_KEY);
-        req.onsuccess = () => {
-          const record = req.result;
-          if (record && record.blob) {
-            applyCustomAudio(record.blob, record.name || '已匯入的 AI 語音檔', false);
-          }
-        };
-      } catch (e) {
-        console.warn('無法讀取本機已儲存音檔:', e);
-      }
-    }
-
-    async function deleteCustomAudioFromDB() {
-      try {
-        const db = await openAudioDB();
-        const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
-        tx.objectStore(AUDIO_STORE_NAME).delete(AUDIO_KEY);
-      } catch (e) {
-        console.warn('無法移除本機音檔:', e);
-      }
-    }
-
-    function updateAudioStatusUI() {
-      const statusEl = document.getElementById('customAudioStatus');
-      const clearBtn = document.getElementById('clearCustomAudioBtn');
-      if (!statusEl || !clearBtn) return;
-      if (state.customAudioUrl) {
-        statusEl.textContent = state.isBuiltinAudio
-          ? `✓ 已套用內建語音：${state.customAudioName}（離線可用）`
-          : `✓ 已套用自訂 AI 語音：${state.customAudioName}`;
-        statusEl.classList.remove('hidden');
-        clearBtn.textContent = state.isBuiltinAudio ? '改用系統語音' : '恢復內建男聲';
-        clearBtn.classList.remove('hidden');
-      } else {
-        statusEl.textContent = '目前使用瀏覽器內建語音（點右側按鈕可恢復內建男聲）';
-        statusEl.classList.remove('hidden');
-        clearBtn.textContent = '恢復內建男聲';
-        clearBtn.classList.remove('hidden');
-      }
-    }
-
-    function applyCustomAudio(blob, name, showNotification = true) {
-      if (state.customAudioUrl && state.customAudioUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(state.customAudioUrl);
-      }
-      state.customAudioUrl = URL.createObjectURL(blob);
-      state.customAudioName = name;
-      state.isBuiltinAudio = false;
-      updateAudioStatusUI();
-      if (showNotification) {
-        showToast(`已匯入並記憶 AI 語音「${name}」`);
-      }
-    }
-
-    function isLikelyMaleVoice(voice) {
-      const name = (voice.name || '').toLowerCase();
-      return /yunjhe|雲哲|zhiwei|志偉|yunxi|雲希|yunjian|yunyang|kangkang|danny|li-mu|eddy|reed|male|男/.test(name);
-    }
-
-    function scoreVoice(voice) {
-      let score = 0;
-      const lang = (voice.lang || '').toLowerCase();
-      const name = (voice.name || '').toLowerCase();
-      if (lang.includes('tw') || lang.includes('hant')) score += 100;
-      else if (lang.startsWith('zh')) score += 50;
-      if (isLikelyMaleVoice(voice)) score += 30;
-      if (name.includes('natural') || name.includes('online')) score += 15;
-      return score;
-    }
-
-    function loadSystemVoices() {
-      if (!('speechSynthesis' in window)) return;
-      const voices = window.speechSynthesis.getVoices();
-      const select = document.getElementById('voiceSelect');
-      if (!voices.length) return;
-
-      // 優先排列繁體中文 (zh-TW) 溫柔男聲與中文自然語音
-      const sorted = [...voices].sort((a, b) => scoreVoice(b) - scoreVoice(a));
-
-      if (select) select.innerHTML = '';
-      sorted.forEach((v) => {
-        if (!state.selectedVoiceURI && scoreVoice(v) >= 50) {
-          state.selectedVoiceURI = v.voiceURI;
-        }
-        if (select) {
-          const opt = document.createElement('option');
-          opt.value = v.voiceURI;
-          const maleTag = isLikelyMaleVoice(v) ? ' [男聲]' : '';
-          opt.textContent = `${v.name}${maleTag} (${v.lang})`;
-          if (v.voiceURI === state.selectedVoiceURI) {
-            opt.selected = true;
-          }
-          select.appendChild(opt);
-        }
-      });
-    }
-
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.onvoiceschanged = loadSystemVoices;
-      loadSystemVoices();
-    }
-
     function speakWelcomeMessage(force = false) {
-      // 若團隊匯入了自製 AI 音檔，優先播放該音檔
-      if (state.customAudioUrl) {
-        if (state.currentAudioEl) {
-          state.currentAudioEl.pause();
-          state.currentAudioEl.currentTime = 0;
-        }
-        const audio = new Audio(state.customAudioUrl);
-        state.currentAudioEl = audio;
-        audio.play().catch(() => {
-          if (force) showToast('瀏覽器阻擋自動播音，請先點擊畫面任意處');
-        });
-        return;
+      if (!state.customAudioUrl) return;
+      if (state.currentAudioEl) {
+        state.currentAudioEl.pause();
+        state.currentAudioEl.currentTime = 0;
       }
-
-      if (!('speechSynthesis' in window)) {
-        if (force) showToast('此瀏覽器不支援內建 AI 語音，請匯入自製音檔或改用 Chrome / Edge');
-        return;
-      }
-
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(state.voiceText);
-      utterance.lang = 'zh-TW';
-      utterance.rate = state.voiceRate;
-      utterance.pitch = state.voicePitch;
-
-      const voices = window.speechSynthesis.getVoices();
-      const chosen = voices.find((v) => v.voiceURI === state.selectedVoiceURI);
-      if (chosen) utterance.voice = chosen;
-
-      window.speechSynthesis.speak(utterance);
+      const audio = new Audio(state.customAudioUrl);
+      state.currentAudioEl = audio;
+      audio.play().catch(() => {
+        if (force) showToast('瀏覽器阻擋自動播音，請先點擊畫面任意處');
+      });
     }
 
     // --- 7. Web Audio API 擬真相機快門音效 (免外部檔案) ---
@@ -1423,76 +1187,14 @@
       return json.pageUrl || json.imageUrl;
     }
 
-    function blobToBase64(blob) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const result = String(reader.result || '');
-          const commaIdx = result.indexOf(',');
-          resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
-        };
-        reader.onerror = () => reject(reader.error || new Error('圖片轉碼失敗'));
-        reader.readAsDataURL(blob);
-      });
-    }
-
-    async function uploadToGoogleDrive(blob, filename, gasUrl) {
-      const base64 = await blobToBase64(blob);
-      // 使用 text/plain 避免觸發瀏覽器 CORS preflight (OPTIONS)，Google Apps Script 即可直接接收
-      const res = await fetch(gasUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          filename,
-          mimeType: blob.type || 'image/jpeg',
-          base64
-        })
-      });
-      if (!res.ok) throw new Error(`Google Drive 上傳失敗 (${res.status})`);
-      const json = await res.json();
-      if (json.status !== 'success' || !json.url) {
-        throw new Error(json.message || 'Google Drive 回傳格式異常');
-      }
-      return json.url;
-    }
-
-    async function uploadToImgBB(blob, apiKey) {
-      const formData = new FormData();
-      formData.append('image', blob);
-      const res = await fetch(`https://api.imgbb.com/1/upload?expiration=3600&key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST',
-        body: formData
-      });
-      if (!res.ok) throw new Error(`ImgBB 上傳失敗 (${res.status})`);
-      const json = await res.json();
-      const directUrl = json.data?.image?.url || json.data?.url;
-      if (!json.success || !directUrl) throw new Error('ImgBB 回傳格式異常');
-      return directUrl;
-    }
-
-    async function uploadToTmpFiles(blob, filename) {
-      const formData = new FormData();
-      formData.append('file', blob, filename);
-      const res = await fetch('https://tmpfiles.org/api/v1/upload', {
-        method: 'POST',
-        body: formData
-      });
-      if (!res.ok) throw new Error(`暫存伺服器回應異常 (${res.status})`);
-      const json = await res.json();
-      if (json.status !== 'success' || !json.data?.url) throw new Error('未取得下載連結');
-      // 轉換為圖片直連網址 (/dl/)，略過 tmpfiles.org 帶有廣告跳轉的下載網頁
-      const rawUrl = json.data.url.replace(/^http:\/\//i, 'https://');
-      return rawUrl.includes('tmpfiles.org/dl/')
-        ? rawUrl
-        : rawUrl.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
-    }
-
     async function uploadPhotoAndRenderQR(blob, filename) {
+      if (state.isUploading) return;
+      state.isUploading = true;
+
       const loadingEl = document.getElementById('qrLoadingState');
       const qrContainer = document.getElementById('qrCodeContainer');
       const errorEl = document.getElementById('qrErrorState');
       const errorTextEl = document.getElementById('qrErrorText');
-      const hintEl = document.getElementById('qrHintText');
 
       loadingEl.classList.remove('hidden');
       qrContainer.classList.add('hidden');
@@ -1505,22 +1207,11 @@
         }
 
         const vercelUrl = (state.vercelUploadUrl || '').trim();
-        const gasUrl = (state.gasWebAppUrl || '').trim();
-        const customKey = (state.imgbbApiKey || '').trim();
-        let shareUrl = '';
-        if (vercelUrl) {
-          shareUrl = await uploadToVercel(blob, filename, vercelUrl);
-          hintEl.innerHTML = '用手機相機掃描即可開啟專屬下載頁<br /><span class="text-emerald-400/90">（極速直連・零廣告一鍵儲存）</span>';
-        } else if (gasUrl) {
-          shareUrl = await uploadToGoogleDrive(blob, filename, gasUrl);
-          hintEl.innerHTML = '開啟 Google 雲端硬碟即可檢視並下載照片<br /><span class="text-emerald-400/90">（無廣告官方連結・自動雲端保存）</span>';
-        } else if (customKey) {
-          shareUrl = await uploadToImgBB(blob, customKey);
-          hintEl.innerHTML = '開啟連結後長按圖片即可存入相簿<br /><span class="text-gold-400/90">（ImgBB 直連網址・約保留 60 分鐘）</span>';
-        } else {
-          shareUrl = await uploadToTmpFiles(blob, filename);
-          hintEl.innerHTML = '開啟連結後點擊下載或長按圖片即可存入相簿<br /><span class="text-gold-400/90">（暫存連結約保留 60 分鐘）</span>';
+        if (!vercelUrl) {
+          throw new Error('尚未設定 Vercel 上傳網址（請於正式網址開啟）');
         }
+
+        const shareUrl = await uploadToVercel(blob, filename, vercelUrl);
 
         qrContainer.innerHTML = '';
         new QRCode(qrContainer, {
@@ -1537,12 +1228,10 @@
       } catch (err) {
         console.error('QR Code 生成失敗:', err);
         loadingEl.classList.add('hidden');
-        errorTextEl.textContent = state.vercelUploadUrl
-          ? 'Vercel 上傳失敗，請確認已連結 Vercel Blob 或點此重試'
-          : state.gasWebAppUrl
-            ? 'Google Drive 上傳失敗，請檢查部署網址權限或點此重試'
-            : '無法連線至圖床，請確認展場網路或點此重試';
+        errorTextEl.textContent = '照片上傳失敗，請確認展場網路或點此重試';
         errorEl.classList.remove('hidden');
+      } finally {
+        state.isUploading = false;
       }
     }
 
@@ -1745,9 +1434,7 @@
     // --- 11. 啟動系統 ---
     window.onload = function () {
       renderFrameSelector();
-      updateAudioStatusUI();
       updateLocalArchiveUI();
-      loadCustomAudioFromDB();
       initCamera();
       requestAnimationFrame(renderLoop);
     };
