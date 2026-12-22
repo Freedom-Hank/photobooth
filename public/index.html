@@ -9,8 +9,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- QR Code 生成函式庫 -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <!-- ZIP 打包函式庫（供後台一鍵打包下載全部紀念照） -->
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <!-- Google Fonts: Noto Sans TC & Noto Serif TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -152,7 +150,7 @@
       </div>
     </div>
 
-    <!-- 右側狀態與後台按鈕 -->
+    <!-- 右側感應狀態燈 -->
     <div class="flex items-center gap-2 sm:gap-3">
       <!-- 動態感應狀態燈 -->
       <div id="sensorBadge"
@@ -160,17 +158,6 @@
         <span id="sensorDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
         <span id="sensorText" class="hidden md:inline">語音感應待命中</span>
       </div>
-
-      <!-- 團隊後台設定按鈕 -->
-      <button id="openSettingsBtn" title="團隊後台設定（上傳相框／調整語音）"
-        class="p-2.5 rounded-xl bg-olive-800 hover:bg-olive-700 text-cream-200 hover:text-gold-400 border border-white/10 transition flex items-center gap-1.5 text-xs sm:text-sm">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round"
-            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-        <span class="hidden sm:inline">團隊設定</span>
-      </button>
     </div>
   </header>
 
@@ -365,194 +352,6 @@
     </div>
   </div>
 
-  <!-- 團隊後台設定 Drawer / Modal -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-end">
-    <div
-      class="bg-olive-900 border-l border-gold-500/30 w-full max-w-md h-full overflow-y-auto p-6 flex flex-col gap-6 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-white/10 pb-4">
-        <div>
-          <h2 class="text-lg font-bold text-gold-400">⚙️ 展覽團隊後台設定</h2>
-          <p class="text-xs text-cream-200/70 mt-0.5">可隨時上傳自製相框、管理本機相簿或調整感應設定</p>
-        </div>
-        <button id="closeSettingsBtn" class="p-2 rounded-xl bg-olive-800 hover:bg-olive-700 text-cream-200">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- 區塊 1：上傳團隊設計的 PNG 相框 -->
-      <section class="space-y-3">
-        <h3 class="text-sm font-bold text-cream-50 flex items-center gap-2">
-          <span>🖼️ 1. 上傳自訂透明相框 (PNG)</span>
-        </h3>
-        <p class="text-xs text-cream-200/75 leading-relaxed">
-          建議尺寸為 <strong class="text-gold-400">1280 × 960 (4:3)</strong> 且中間為透明背景的 PNG 檔。上傳後會自動加入參展人的選擇清單中。
-        </p>
-        <label
-          class="block w-full p-4 rounded-2xl border-2 border-dashed border-gold-500/40 hover:border-gold-400 bg-olive-950/50 text-center cursor-pointer transition">
-          <span class="text-sm font-medium text-gold-400 block">+ 點擊選擇 PNG 圖檔（可多選）</span>
-          <span class="text-xs text-cream-200/60 mt-1 block">支援透明底圖層疊加</span>
-          <input id="customFrameInput" type="file" accept="image/png" multiple class="hidden" />
-        </label>
-        <!-- 已上傳的自訂相框列表 -->
-        <div id="uploadedFramesList" class="space-y-2"></div>
-      </section>
-
-      <!-- 區塊 2：照片自動存檔與本機相簿 -->
-      <section class="space-y-3 pt-4 border-t border-white/10">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-cream-50">💾 2. 照片自動存檔與本機相簿</h3>
-          <span id="savedPhotosCountBadge"
-            class="text-[11px] px-2.5 py-0.5 rounded-full bg-gold-500/20 text-gold-400 border border-gold-500/30 font-bold">
-            已存 0 張
-          </span>
-        </div>
-
-        <!-- 子區塊 A：指定電腦資料夾自動存檔 -->
-        <div class="p-3.5 rounded-2xl bg-olive-950/70 border border-gold-500/30 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold text-gold-400">📁 自動存入電腦資料夾（推薦）</span>
-            <span
-              class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">免資料庫</span>
-          </div>
-          <p class="text-[11px] text-cream-200/75 leading-relaxed">
-            選好電腦裡的資料夾後（支援 Chrome / Edge），之後每拍一張照就會<strong>自動靜默存檔</strong>進該資料夾，斷網也能正常保存。
-          </p>
-          <div class="flex items-center gap-2">
-            <button id="selectAutoSaveDirBtn"
-              class="flex-1 py-2 px-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-olive-950 font-bold text-xs transition cursor-pointer">
-              📁 選擇自動存檔資料夾
-            </button>
-            <button id="clearAutoSaveDirBtn"
-              class="hidden py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-400/30 text-xs font-medium transition cursor-pointer">
-              中斷
-            </button>
-          </div>
-          <p id="autoSaveDirStatus" class="text-[11px] text-cream-200/70">
-            尚未指定資料夾（照片仍會自動備份於下方本機相簿）
-          </p>
-        </div>
-
-        <!-- 子區塊 B：瀏覽器本機相簿（自動雙重備份） -->
-        <div class="p-3.5 rounded-2xl bg-olive-950/40 border border-white/10 space-y-2.5">
-          <p class="text-[11px] text-cream-200/75 leading-relaxed">
-            無論是否指定資料夾，系統都會自動將每張照片備份在瀏覽器本機相簿中（重整網頁不消失），展後可一鍵打包下載。
-          </p>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="openGalleryBtn"
-              class="py-2 px-3 rounded-xl bg-olive-800 hover:bg-olive-700 text-cream-100 border border-white/15 font-bold text-xs transition cursor-pointer">
-              🖼️ 檢視已拍相簿
-            </button>
-            <button id="exportAllZipBtn"
-              class="py-2 px-3 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-white font-bold text-xs transition cursor-pointer">
-              📦 打包下載 (ZIP)
-            </button>
-          </div>
-          <button id="clearGalleryBtn"
-            class="w-full py-1.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300/90 border border-rose-400/20 text-[11px] transition cursor-pointer">
-            🗑️ 清空瀏覽器備份相簿
-          </button>
-        </div>
-      </section>
-
-      <!-- 區塊 3：鏡頭動態感應觸發設定 -->
-      <section class="space-y-3 pt-4 border-t border-white/10">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-cream-50">👁️ 3. 鏡頭自動感應播音</h3>
-          <input id="motionToggle" type="checkbox" checked class="w-4 h-4 accent-gold-500 rounded" />
-        </div>
-        <p class="text-xs text-cream-200/70">
-          當鏡頭偵測到有參展人走近站定時，自動播放迎賓語音。
-        </p>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-cream-200/80 mb-1">偵測靈敏度：<span id="sensitivityVal">中</span></label>
-            <input id="motionSensitivity" type="range" min="15" max="60" step="5" value="30"
-              class="w-full accent-gold-500" />
-          </div>
-          <div>
-            <label class="block text-xs text-cream-200/80 mb-1">冷卻時間：<span id="cooldownVal">20</span> 秒</label>
-            <input id="motionCooldown" type="range" min="5" max="60" step="5" value="20"
-              class="w-full accent-gold-500" />
-          </div>
-        </div>
-      </section>
-
-      <!-- 區塊 4：藍牙翻頁器設定與按鍵測試 -->
-      <section class="space-y-3 pt-4 border-t border-white/10">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-cream-50">🖱️ 4. 藍牙翻頁器設定</h3>
-        </div>
-
-        <label
-          class="flex items-start justify-between gap-3 p-3 rounded-2xl bg-olive-950/60 border border-white/10 cursor-pointer">
-          <div class="space-y-1">
-            <span class="text-xs font-bold text-cream-100 block">兩鍵翻頁器模式</span>
-            <span class="text-[11px] text-cream-200/70 leading-relaxed block">
-              預設關閉（三鍵模式：◀ ▶ 換相框、中間鍵拍照／返回）。若翻頁器只有兩顆鍵，開啟後改為「下一頁」循環換相框、「上一頁」拍照／返回。
-            </span>
-          </div>
-          <input id="twoKeyClickerToggle" type="checkbox" class="mt-0.5 w-4 h-4 shrink-0 accent-gold-500 rounded" />
-        </label>
-
-        <div class="p-3 rounded-2xl bg-olive-950/40 border border-gold-500/25 space-y-1.5">
-          <span class="text-xs font-bold text-gold-400 block">按鍵測試（現在按翻頁器即可檢查）</span>
-          <p id="clickerKeyTestOutput" class="text-[11px] text-cream-200/80 font-mono">
-            尚未收到按鍵，請按下翻頁器任一鍵...
-          </p>
-        </div>
-      </section>
-
-      <div class="mt-auto pt-4 border-t border-white/10">
-        <button id="saveAndCloseSettingsBtn"
-          class="w-full py-3 rounded-2xl bg-olive-700 hover:bg-olive-600 text-cream-50 font-bold text-sm transition">
-          完成設定並返回展場畫面
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 本機已拍紀念照相簿 Modal -->
-  <div id="galleryModal"
-    class="hidden fixed inset-0 z-50 bg-olive-950/92 backdrop-blur-md flex items-center justify-center p-4">
-    <div
-      class="bg-olive-900 border border-gold-500/40 rounded-3xl max-w-5xl w-full max-h-[88vh] p-5 sm:p-6 shadow-2xl flex flex-col">
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
-        <div>
-          <h3 class="text-lg sm:text-xl font-serif-tc font-bold text-gold-400">
-            🖼️ 展覽紀念照本機相簿
-          </h3>
-          <p id="gallerySubtitle" class="text-xs text-cream-200/70 mt-0.5">共 0 張照片（自動備份於此瀏覽器）</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="galleryExportZipBtn"
-            class="px-3.5 py-2 rounded-xl bg-emerald-600/85 hover:bg-emerald-500 text-white font-bold text-xs transition cursor-pointer">
-            📦 打包下載全部 (ZIP)
-          </button>
-          <button id="closeGalleryModalBtn"
-            class="p-2 rounded-xl bg-olive-800 hover:bg-olive-700 text-cream-200 transition cursor-pointer">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <div id="galleryGrid" class="flex-1 overflow-y-auto py-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
-        <!-- 動態載入照片卡片 -->
-      </div>
-
-      <div id="galleryEmptyState"
-        class="hidden flex-1 flex flex-col items-center justify-center py-12 text-center text-cream-200/60">
-        <span class="text-4xl mb-2">📷</span>
-        <p class="text-sm font-medium">目前還沒有拍過任何照片</p>
-        <p class="text-xs mt-1">每次按下拍照後，照片都會自動備份在這裡</p>
-      </div>
-    </div>
-  </div>
-
   <!-- 輕量訊息提示框 (取代 alert) -->
   <div id="toastBox"
     class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-olive-950/95 border border-gold-500/50 text-cream-50 text-sm shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">
@@ -590,20 +389,51 @@
       isUploading: false,
       lastSnapshotBlob: null,
       lastSnapshotFilename: '',
-      // 本機自動存檔資料夾與相簿
-      autoSaveDirHandle: null,
-      galleryObjectUrls: [],
-      // 動態偵測設定
+      // 動態偵測設定（由 /backstage 設定透過 localStorage 同步）
       motionEnabled: true,
-      motionThreshold: 30, // 數值越小越靈敏
+      motionThreshold: 45,
       cooldownSeconds: 20,
       lastTriggeredTime: 0,
       prevMotionFrame: null,
       // 藍牙翻頁器與結果畫面保護設定
-      twoKeyClickerMode: localStorage.getItem('photobooth_two_key_mode') === 'true',
+      twoKeyClickerMode: false,
       resultLockUntil: 0,
       resultAutoCloseTimer: null
     };
+
+    const SETTINGS_STORAGE_KEY = 'photobooth_settings_v1';
+
+    function updateSensorBadge() {
+      const dotEl = document.getElementById('sensorDot');
+      const textEl = document.getElementById('sensorText');
+      if (!dotEl || !textEl) return;
+      if (state.motionEnabled) {
+        dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+        textEl.textContent = '語音感應待命中';
+      } else {
+        dotEl.className = 'w-2.5 h-2.5 rounded-full bg-cream-200/40';
+        textEl.textContent = '自動感應已關閉';
+      }
+    }
+
+    function applyBackstageSettings() {
+      const legacyTwoKey = localStorage.getItem('photobooth_two_key_mode') === 'true';
+      let parsed = {};
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (raw) parsed = JSON.parse(raw) || {};
+      } catch (e) {
+        parsed = {};
+      }
+      state.motionEnabled = parsed.motionEnabled !== undefined ? Boolean(parsed.motionEnabled) : true;
+      const sensitivity = typeof parsed.motionSensitivity === 'number' ? parsed.motionSensitivity : 30;
+      state.motionThreshold = 75 - sensitivity;
+      state.cooldownSeconds = typeof parsed.cooldownSeconds === 'number' ? parsed.cooldownSeconds : 20;
+      state.twoKeyClickerMode = parsed.twoKeyClickerMode !== undefined
+        ? Boolean(parsed.twoKeyClickerMode)
+        : legacyTwoKey;
+      updateSensorBadge();
+    }
 
     // --- 2. DOM 元素參照 ---
     const videoEl = document.getElementById('webcamVideo');
@@ -719,32 +549,7 @@
         ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
-    // --- 6. AI 語音合成引擎 (Web Speech API) 與本機持久化 (IndexedDB + 本機資料夾) ---
-    const AUDIO_DB_NAME = 'EntranceBoothDB';
-    const AUDIO_DB_VERSION = 2;
-    const AUDIO_STORE_NAME = 'assets';
-    const PHOTO_STORE_NAME = 'photos';
-    const AUDIO_KEY = 'customWelcomeAudio';
-
-    function openAudioDB() {
-      return new Promise((resolve, reject) => {
-        if (!('indexedDB' in window)) return reject(new Error('No IndexedDB'));
-        const req = indexedDB.open(AUDIO_DB_NAME, AUDIO_DB_VERSION);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains(AUDIO_STORE_NAME)) {
-            db.createObjectStore(AUDIO_STORE_NAME);
-          }
-          if (!db.objectStoreNames.contains(PHOTO_STORE_NAME)) {
-            db.createObjectStore(PHOTO_STORE_NAME, { keyPath: 'id', autoIncrement: true });
-          }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    // --- 6.5 本機照片自動存檔（資料夾自動寫入 + IndexedDB 備份相簿） ---
+    // --- 6. 迎賓語音播放與時間戳記 ---
     function formatLocalTimestamp(date = new Date()) {
       const pad = (n) => String(n).padStart(2, '0');
       return (
@@ -756,260 +561,6 @@
         pad(date.getMinutes()) +
         pad(date.getSeconds())
       );
-    }
-
-    async function savePhotoToDB(blob, filename, frameName = '') {
-      try {
-        const db = await openAudioDB();
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction(PHOTO_STORE_NAME, 'readwrite');
-          tx.objectStore(PHOTO_STORE_NAME).add({
-            filename,
-            frameName,
-            createdAt: Date.now(),
-            blob
-          });
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        });
-        updateLocalArchiveUI();
-      } catch (e) {
-        console.warn('無法自動備份照片至本機相簿:', e);
-      }
-    }
-
-    async function getAllPhotosFromDB() {
-      try {
-        const db = await openAudioDB();
-        return await new Promise((resolve, reject) => {
-          const tx = db.transaction(PHOTO_STORE_NAME, 'readonly');
-          const req = tx.objectStore(PHOTO_STORE_NAME).getAll();
-          req.onsuccess = () => resolve(req.result || []);
-          req.onerror = () => reject(req.error);
-        });
-      } catch (e) {
-        console.warn('無法讀取本機相簿:', e);
-        return [];
-      }
-    }
-
-    async function getPhotoCountFromDB() {
-      try {
-        const db = await openAudioDB();
-        return await new Promise((resolve, reject) => {
-          const tx = db.transaction(PHOTO_STORE_NAME, 'readonly');
-          const req = tx.objectStore(PHOTO_STORE_NAME).count();
-          req.onsuccess = () => resolve(req.result || 0);
-          req.onerror = () => reject(req.error);
-        });
-      } catch (e) {
-        return 0;
-      }
-    }
-
-    async function deletePhotoFromDB(id) {
-      const db = await openAudioDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(PHOTO_STORE_NAME, 'readwrite');
-        tx.objectStore(PHOTO_STORE_NAME).delete(id);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    async function clearAllPhotosFromDB() {
-      const db = await openAudioDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(PHOTO_STORE_NAME, 'readwrite');
-        tx.objectStore(PHOTO_STORE_NAME).clear();
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    async function selectAutoSaveDirectory() {
-      if (typeof window.showDirectoryPicker !== 'function') {
-        showToast('此瀏覽器不支援直接寫入資料夾，請使用 Chrome / Edge，或直接用下方本機相簿打包下載');
-        return;
-      }
-      try {
-        const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-        state.autoSaveDirHandle = dirHandle;
-        updateLocalArchiveUI();
-        showToast(`已連結自動存檔資料夾「${dirHandle.name}」`);
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-        console.warn('無法開啟資料夾選擇器:', err);
-        showToast('無法連結資料夾（照片仍會自動存在下方本機相簿）');
-      }
-    }
-
-    async function savePhotoToDirectory(blob, filename) {
-      if (!state.autoSaveDirHandle) return false;
-      try {
-        let perm = await state.autoSaveDirHandle.queryPermission({ mode: 'readwrite' });
-        if (perm !== 'granted') {
-          perm = await state.autoSaveDirHandle.requestPermission({ mode: 'readwrite' });
-        }
-        if (perm !== 'granted') return false;
-        const fileHandle = await state.autoSaveDirHandle.getFileHandle(filename, { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        return true;
-      } catch (err) {
-        console.warn('自動寫入本機資料夾失敗:', err);
-        return false;
-      }
-    }
-
-    async function updateLocalArchiveUI() {
-      const count = await getPhotoCountFromDB();
-      const badge = document.getElementById('savedPhotosCountBadge');
-      if (badge) badge.textContent = `已存 ${count} 張`;
-
-      const dirStatus = document.getElementById('autoSaveDirStatus');
-      const clearDirBtn = document.getElementById('clearAutoSaveDirBtn');
-      const selectDirBtn = document.getElementById('selectAutoSaveDirBtn');
-
-      if (state.autoSaveDirHandle) {
-        dirStatus.textContent = `✓ 已連結資料夾：${state.autoSaveDirHandle.name}（每拍一張自動存入）`;
-        dirStatus.className = 'text-[11px] text-emerald-400 font-medium';
-        clearDirBtn.classList.remove('hidden');
-        selectDirBtn.textContent = '📁 更換自動存檔資料夾';
-      } else if (typeof window.showDirectoryPicker !== 'function') {
-        dirStatus.textContent = '目前瀏覽器不支援指定資料夾，系統將自動改存於下方本機相簿';
-        dirStatus.className = 'text-[11px] text-gold-400/80';
-        clearDirBtn.classList.add('hidden');
-        selectDirBtn.textContent = '📁 選擇自動存檔資料夾';
-      } else {
-        dirStatus.textContent = '尚未指定資料夾（照片仍會自動備份於下方本機相簿）';
-        dirStatus.className = 'text-[11px] text-cream-200/70';
-        clearDirBtn.classList.add('hidden');
-        selectDirBtn.textContent = '📁 選擇自動存檔資料夾';
-      }
-    }
-
-    function revokeGalleryUrls() {
-      state.galleryObjectUrls.forEach((u) => URL.revokeObjectURL(u));
-      state.galleryObjectUrls = [];
-    }
-
-    function triggerBlobDownload(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-    }
-
-    async function renderGalleryGrid() {
-      revokeGalleryUrls();
-      const grid = document.getElementById('galleryGrid');
-      const emptyState = document.getElementById('galleryEmptyState');
-      const subtitle = document.getElementById('gallerySubtitle');
-      const photos = (await getAllPhotosFromDB()).sort((a, b) => b.createdAt - a.createdAt);
-
-      subtitle.textContent = `共 ${photos.length} 張照片（自動備份於此瀏覽器）`;
-      grid.innerHTML = '';
-
-      if (!photos.length) {
-        grid.classList.add('hidden');
-        emptyState.classList.remove('hidden');
-        return;
-      }
-
-      grid.classList.remove('hidden');
-      emptyState.classList.add('hidden');
-
-      photos.forEach((item) => {
-        const objUrl = URL.createObjectURL(item.blob);
-        state.galleryObjectUrls.push(objUrl);
-
-        const timeStr = new Date(item.createdAt).toLocaleString('zh-TW', {
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit'
-        });
-
-        const card = document.createElement('div');
-        card.className = 'rounded-2xl overflow-hidden bg-olive-950 border border-white/10 flex flex-col shadow';
-        card.innerHTML = `
-          <div class="aspect-[4/3] bg-black overflow-hidden">
-            <img src="${objUrl}" alt="${item.filename}" class="w-full h-full object-cover" loading="lazy" />
-          </div>
-          <div class="p-2.5 flex flex-col gap-2">
-            <div class="text-[11px] text-cream-200/80 truncate" title="${item.filename}">${timeStr}</div>
-            <div class="flex items-center gap-1.5">
-              <button class="dl-one-btn flex-1 py-1.5 rounded-lg bg-gold-500/90 hover:bg-gold-400 text-olive-950 font-bold text-[11px] transition cursor-pointer">
-                下載
-              </button>
-              <button class="del-one-btn px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[11px] transition cursor-pointer">
-                刪除
-              </button>
-            </div>
-          </div>
-        `;
-
-        card.querySelector('.dl-one-btn').addEventListener('click', () => {
-          triggerBlobDownload(item.blob, item.filename);
-        });
-        card.querySelector('.del-one-btn').addEventListener('click', async () => {
-          await deletePhotoFromDB(item.id);
-          await updateLocalArchiveUI();
-          await renderGalleryGrid();
-          showToast('已從本機相簿移除該張照片');
-        });
-        grid.appendChild(card);
-      });
-    }
-
-    async function openGalleryModal() {
-      document.getElementById('galleryModal').classList.remove('hidden');
-      await renderGalleryGrid();
-    }
-
-    function closeGalleryModal() {
-      document.getElementById('galleryModal').classList.add('hidden');
-      revokeGalleryUrls();
-    }
-
-    async function exportAllPhotosAsZip() {
-      const photos = await getAllPhotosFromDB();
-      if (!photos.length) {
-        showToast('目前本機相簿裡還沒有照片');
-        return;
-      }
-
-      if (typeof JSZip === 'undefined') {
-        showToast(`離線環境未載入 ZIP 工具，改為依序下載 ${photos.length} 張照片...`);
-        photos.forEach((item, idx) => {
-          setTimeout(() => triggerBlobDownload(item.blob, item.filename), idx * 350);
-        });
-        return;
-      }
-
-      showToast(`正在打包 ${photos.length} 張照片成 ZIP，請稍候...`);
-      try {
-        const zip = new JSZip();
-        const folder = zip.folder('拿但葉與無花果樹_紀念照');
-        photos.forEach((item, idx) => {
-          const safeName = item.filename || `photo_${idx + 1}.jpg`;
-          folder.file(safeName, item.blob);
-        });
-        const zipBlob = await zip.generateAsync({ type: 'blob' });
-        const zipName = `拿但葉與無花果樹_紀念照_${formatLocalTimestamp()}.zip`;
-        triggerBlobDownload(zipBlob, zipName);
-        showToast(`已打包完成並開始下載（共 ${photos.length} 張）`);
-      } catch (err) {
-        console.error('ZIP 打包失敗:', err);
-        showToast('打包 ZIP 失敗，請改由相簿單張下載');
-      }
     }
 
     function speakWelcomeMessage(force = false) {
@@ -1296,19 +847,13 @@
 
       imgPreview.src = dataUrl;
 
-      // 同時壓縮成高畫質 JPEG：自動存檔本機（資料夾 + 瀏覽器相簿）並上傳生成手機掃碼 QR Code
-      const localFilename = `拿但葉與無花果樹_${timestamp}.jpg`;
+      // 壓縮成高畫質 JPEG 並上傳生成手機掃碼 QR Code
       const qrFilename = `nathanael_figtree_${timestamp}.jpg`;
       previewCanvas.toBlob(
         (blob) => {
           if (!blob) return;
           state.lastSnapshotBlob = blob;
           state.lastSnapshotFilename = qrFilename;
-          // 1. 自動備份至瀏覽器本機相簿 (IndexedDB)
-          savePhotoToDB(blob, localFilename, activeFrameName);
-          // 2. 若已連結電腦資料夾，自動靜默寫入檔案
-          savePhotoToDirectory(blob, localFilename);
-          // 3. 上傳暫存圖床生成 QR Code
           uploadPhotoAndRenderQR(blob, qrFilename);
         },
         'image/jpeg',
@@ -1372,20 +917,6 @@
     document.addEventListener('keydown', (e) => {
       const rawAction = getClickerRawAction(e);
       const intent = resolveClickerIntent(rawAction);
-
-      const settingsOpen = isModalVisible('settingsModal');
-      if (settingsOpen) {
-        // 後台打開時不攔截一般操作，但同步更新「按鍵測試」顯示
-        const testOutput = document.getElementById('clickerKeyTestOutput');
-        if (testOutput) {
-          const keyDesc = e.code || e.key || 'Unknown';
-          const status = intent ? `✓ 對應：${getIntentLabel(intent)}` : '⚠️ 未在支援清單內';
-          testOutput.textContent = `收到按鍵：${keyDesc}（${status}）`;
-        }
-        return;
-      }
-
-      if (isModalVisible('galleryModal')) return;
       if (!intent) return;
 
       e.preventDefault();
@@ -1441,96 +972,6 @@
       closeResultModal();
     });
 
-    // 後台設定抽屜控制
-    const settingsModal = document.getElementById('settingsModal');
-    document.getElementById('openSettingsBtn').addEventListener('click', () => {
-      settingsModal.classList.remove('hidden');
-    });
-    const closeSettings = () => settingsModal.classList.add('hidden');
-    document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
-    document.getElementById('saveAndCloseSettingsBtn').addEventListener('click', () => {
-      closeSettings();
-      showToast('團隊設定已套用！');
-    });
-
-    // 上傳團隊自訂 PNG 相框
-    document.getElementById('customFrameInput').addEventListener('change', (e) => {
-      const files = Array.from(e.target.files || []);
-      files.forEach((file) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const newId = 'custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-            const cleanName = file.name.replace(/\.png$/i, '');
-            state.frames.push({
-              id: newId,
-              name: cleanName,
-              type: 'custom',
-              imgSrc: ev.target.result,
-              imgElement: img,
-              thumbUrl: ev.target.result
-            });
-            state.selectedFrameId = newId;
-            renderFrameSelector();
-            renderUploadedFramesList();
-            showToast(`已成功匯入相框「${cleanName}」`);
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-      e.target.value = '';
-    });
-
-    function renderUploadedFramesList() {
-      const listEl = document.getElementById('uploadedFramesList');
-      const customFrames = state.frames.filter((f) => f.type === 'custom');
-      listEl.innerHTML = '';
-      customFrames.forEach((cf) => {
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-olive-950 border border-white/10 text-xs';
-        row.innerHTML = `
-          <span class="truncate text-cream-100 max-w-[200px]">${cf.name}</span>
-          <button class="text-rose-400 hover:text-rose-300 font-medium">移除</button>
-        `;
-        row.querySelector('button').addEventListener('click', () => {
-          state.frames = state.frames.filter((item) => item.id !== cf.id);
-          if (state.selectedFrameId === cf.id) {
-            state.selectedFrameId = state.frames[0].id;
-          }
-          renderFrameSelector();
-          renderUploadedFramesList();
-        });
-        listEl.appendChild(row);
-      });
-    }
-
-    // 本機自動存檔資料夾與相簿事件綁定
-    document.getElementById('selectAutoSaveDirBtn').addEventListener('click', selectAutoSaveDirectory);
-    document.getElementById('clearAutoSaveDirBtn').addEventListener('click', () => {
-      state.autoSaveDirHandle = null;
-      updateLocalArchiveUI();
-      showToast('已中斷自動存檔資料夾連結（照片仍會備份於本機相簿）');
-    });
-    document.getElementById('openGalleryBtn').addEventListener('click', openGalleryModal);
-    document.getElementById('closeGalleryModalBtn').addEventListener('click', closeGalleryModal);
-    document.getElementById('exportAllZipBtn').addEventListener('click', exportAllPhotosAsZip);
-    document.getElementById('galleryExportZipBtn').addEventListener('click', exportAllPhotosAsZip);
-    document.getElementById('clearGalleryBtn').addEventListener('click', async () => {
-      const count = await getPhotoCountFromDB();
-      if (!count) {
-        showToast('本機相簿目前沒有照片');
-        return;
-      }
-      if (!confirm(`確定要清空瀏覽器內備份的 ${count} 張照片嗎？建議先「打包下載 (ZIP)」再清空。（已存入電腦資料夾的檔案不會被刪除）`)) {
-        return;
-      }
-      await clearAllPhotosFromDB();
-      await updateLocalArchiveUI();
-      showToast('已清空瀏覽器備份相簿');
-    });
-
     // QR Code 重試
     document.getElementById('retryQrBtn').addEventListener('click', () => {
       if (state.lastSnapshotBlob) {
@@ -1538,36 +979,17 @@
       }
     });
 
-    // 動態感應設定綁定
-    document.getElementById('motionToggle').addEventListener('change', (e) => {
-      state.motionEnabled = e.target.checked;
-      document.getElementById('sensorText').textContent = state.motionEnabled ? '語音感應待命中' : '自動感應已關閉';
+    // 監聽 /backstage 分頁的設定變更並即時套用
+    window.addEventListener('storage', (e) => {
+      if (e.key === SETTINGS_STORAGE_KEY || e.key === 'photobooth_two_key_mode') {
+        applyBackstageSettings();
+      }
     });
-    document.getElementById('motionSensitivity').addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10);
-      state.motionThreshold = 75 - val; // 滑桿往右變高，閾值降低更靈敏
-      document.getElementById('sensitivityVal').textContent = val >= 45 ? '高' : val >= 30 ? '中' : '低';
-    });
-    document.getElementById('motionCooldown').addEventListener('input', (e) => {
-      state.cooldownSeconds = parseInt(e.target.value, 10);
-      document.getElementById('cooldownVal').textContent = state.cooldownSeconds;
-    });
-
-    // 藍牙翻頁器兩鍵模式開關綁定
-    const twoKeyToggle = document.getElementById('twoKeyClickerToggle');
-    if (twoKeyToggle) {
-      twoKeyToggle.checked = state.twoKeyClickerMode;
-      twoKeyToggle.addEventListener('change', (e) => {
-        state.twoKeyClickerMode = e.target.checked;
-        localStorage.setItem('photobooth_two_key_mode', String(state.twoKeyClickerMode));
-        showToast(state.twoKeyClickerMode ? '已切換為「兩鍵翻頁器模式」' : '已切換為「三鍵翻頁器模式」');
-      });
-    }
 
     // --- 11. 啟動系統 ---
     window.onload = function () {
+      applyBackstageSettings();
       renderFrameSelector();
-      updateLocalArchiveUI();
       initCamera();
       requestAnimationFrame(renderLoop);
     };

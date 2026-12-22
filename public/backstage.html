@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>團隊後台設定｜拿但葉與無花果樹互動拍貼機</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap"
+    rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            olive: {
+              950: '#131D17',
+              900: '#1E2D24',
+              800: '#2A3F33',
+              700: '#3B5646',
+            },
+            cream: {
+              50: '#FDFBF7',
+              100: '#FAF7F2',
+              200: '#F0EAE0',
+            },
+            gold: {
+              400: '#DFB673',
+              500: '#C89B54',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #131D17;
+      color: #FAF7F2;
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+    .font-serif-tc {
+      font-family: 'Noto Serif TC', serif;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-olive-950 text-cream-100">
+  <!-- 頂部導覽列 -->
+  <header class="w-full border-b border-gold-500/20 bg-olive-900/90 backdrop-blur-md">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+      <div>
+        <h1 class="text-lg sm:text-xl font-serif-tc font-bold text-gold-400">⚙️ 展覽團隊後台設定</h1>
+        <p class="text-xs text-cream-200/70 mt-0.5">修改後會自動儲存並即時同步至同電腦的拍貼機分頁</p>
+      </div>
+      <a href="/"
+        class="shrink-0 px-3.5 py-2 rounded-xl bg-olive-800 hover:bg-olive-700 text-cream-100 border border-white/15 text-xs sm:text-sm font-medium transition">
+        ← 前往拍貼機畫面
+      </a>
+    </div>
+  </header>
+
+  <!-- 主要設定內容 -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6">
+    <!-- 區塊 1：鏡頭動態感應觸發設定 -->
+    <section class="rounded-3xl bg-olive-900/80 border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-cream-50">👁️ 1. 鏡頭自動感應播音</h2>
+          <p class="text-xs text-cream-200/70 mt-1">
+            當鏡頭偵測到有參展人走近站定時，自動播放迎賓語音。
+          </p>
+        </div>
+        <input id="motionToggle" type="checkbox" checked class="w-5 h-5 accent-gold-500 rounded cursor-pointer" />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/10">
+        <div class="p-3.5 rounded-2xl bg-olive-950/60 border border-white/10">
+          <label class="block text-xs text-cream-200/85 mb-2">
+            偵測靈敏度：<span id="sensitivityVal" class="font-bold text-gold-400">中</span>
+          </label>
+          <input id="motionSensitivity" type="range" min="15" max="60" step="5" value="30"
+            class="w-full accent-gold-500 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-cream-200/50 mt-1">
+            <span>低（較不易誤觸）</span>
+            <span>高（較敏銳）</span>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-olive-950/60 border border-white/10">
+          <label class="block text-xs text-cream-200/85 mb-2">
+            冷卻時間：<span id="cooldownVal" class="font-bold text-gold-400">20</span> 秒
+          </label>
+          <input id="motionCooldown" type="range" min="5" max="60" step="5" value="20"
+            class="w-full accent-gold-500 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-cream-200/50 mt-1">
+            <span>5 秒</span>
+            <span>60 秒</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊 2：藍牙翻頁器設定與按鍵測試 -->
+    <section class="rounded-3xl bg-olive-900/80 border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl">
+      <div>
+        <h2 class="text-base font-bold text-cream-50">🖱️ 2. 藍牙翻頁器設定</h2>
+        <p class="text-xs text-cream-200/70 mt-1">
+          在展場電腦接上藍牙翻頁器後，可在此選擇按鍵模式並測試每一顆按鍵。
+        </p>
+      </div>
+
+      <label
+        class="flex items-start justify-between gap-4 p-4 rounded-2xl bg-olive-950/60 border border-white/10 cursor-pointer hover:border-gold-500/30 transition">
+        <div class="space-y-1">
+          <span class="text-sm font-bold text-cream-100 block">兩鍵翻頁器模式</span>
+          <span class="text-xs text-cream-200/70 leading-relaxed block">
+            預設關閉（三鍵模式：◀ ▶ 換相框、中間鍵拍照／返回）。若翻頁器只有兩顆鍵，開啟後改為「下一頁」循環換相框、「上一頁」拍照／返回。
+          </span>
+        </div>
+        <input id="twoKeyClickerToggle" type="checkbox"
+          class="mt-1 w-5 h-5 shrink-0 accent-gold-500 rounded cursor-pointer" />
+      </label>
+
+      <div class="p-4 rounded-2xl bg-olive-950/50 border border-gold-500/30 space-y-2">
+        <span class="text-xs font-bold text-gold-400 block">按鍵測試（現在按翻頁器或鍵盤即可檢查）</span>
+        <p id="clickerKeyTestOutput" class="text-xs sm:text-sm text-cream-100 font-mono">
+          尚未收到按鍵，請按下翻頁器任一鍵...
+        </p>
+      </div>
+    </section>
+
+    <!-- 底部狀態與重設 -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+      <p id="syncStatusText" class="text-xs text-emerald-400/90">
+        ✓ 已讀取目前設定（變更會自動儲存並同步）
+      </p>
+      <button id="resetDefaultsBtn"
+        class="px-4 py-2 rounded-xl bg-olive-800 hover:bg-olive-700 text-cream-200 border border-white/10 text-xs font-medium transition cursor-pointer">
+        恢復預設值
+      </button>
+    </div>
+  </main>
+
+  <script>
+    const SETTINGS_STORAGE_KEY = 'photobooth_settings_v1';
+    const DEFAULT_SETTINGS = {
+      motionEnabled: true,
+      motionSensitivity: 30,
+      cooldownSeconds: 20,
+      twoKeyClickerMode: false
+    };
+
+    const CLICKER_KEYMAP = {
+      prev: ['PageUp', 'ArrowLeft', 'ArrowUp'],
+      next: ['PageDown', 'ArrowRight', 'ArrowDown'],
+      shoot: ['Enter', 'NumpadEnter', 'Space', 'F5', 'Escape', 'KeyB', 'Period']
+    };
+
+    function loadSettings() {
+      const legacyTwoKey = localStorage.getItem('photobooth_two_key_mode') === 'true';
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_SETTINGS, twoKeyClickerMode: legacyTwoKey };
+        return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      } catch (e) {
+        return { ...DEFAULT_SETTINGS, twoKeyClickerMode: legacyTwoKey };
+      }
+    }
+
+    let settings = loadSettings();
+
+    const motionToggle = document.getElementById('motionToggle');
+    const motionSensitivity = document.getElementById('motionSensitivity');
+    const sensitivityVal = document.getElementById('sensitivityVal');
+    const motionCooldown = document.getElementById('motionCooldown');
+    const cooldownVal = document.getElementById('cooldownVal');
+    const twoKeyToggle = document.getElementById('twoKeyClickerToggle');
+    const syncStatusText = document.getElementById('syncStatusText');
+    const testOutput = document.getElementById('clickerKeyTestOutput');
+
+    function renderUI() {
+      motionToggle.checked = Boolean(settings.motionEnabled);
+      motionSensitivity.value = settings.motionSensitivity;
+      sensitivityVal.textContent = settings.motionSensitivity >= 45 ? '高' : settings.motionSensitivity >= 30 ? '中' : '低';
+      motionCooldown.value = settings.cooldownSeconds;
+      cooldownVal.textContent = settings.cooldownSeconds;
+      twoKeyToggle.checked = Boolean(settings.twoKeyClickerMode);
+    }
+
+    function saveSettings(label) {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+      localStorage.setItem('photobooth_two_key_mode', String(settings.twoKeyClickerMode));
+      const now = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+      syncStatusText.textContent = `✓ ${label}（${now} 已儲存並同步至拍貼機）`;
+    }
+
+    motionToggle.addEventListener('change', (e) => {
+      settings.motionEnabled = e.target.checked;
+      saveSettings(settings.motionEnabled ? '已開啟鏡頭自動感應' : '已關閉鏡頭自動感應');
+    });
+
+    motionSensitivity.addEventListener('input', (e) => {
+      settings.motionSensitivity = parseInt(e.target.value, 10);
+      renderUI();
+      saveSettings('已更新偵測靈敏度');
+    });
+
+    motionCooldown.addEventListener('input', (e) => {
+      settings.cooldownSeconds = parseInt(e.target.value, 10);
+      renderUI();
+      saveSettings('已更新冷卻時間');
+    });
+
+    twoKeyToggle.addEventListener('change', (e) => {
+      settings.twoKeyClickerMode = e.target.checked;
+      saveSettings(settings.twoKeyClickerMode ? '已切換為兩鍵翻頁器模式' : '已切換為三鍵翻頁器模式');
+    });
+
+    document.getElementById('resetDefaultsBtn').addEventListener('click', () => {
+      settings = { ...DEFAULT_SETTINGS };
+      renderUI();
+      saveSettings('已恢復預設設定');
+    });
+
+    // 即時按鍵測試
+    function getClickerRawAction(e) {
+      for (const [action, codes] of Object.entries(CLICKER_KEYMAP)) {
+        if (codes.includes(e.code) || codes.includes(e.key)) return action;
+      }
+      if (e.key === 'b' || e.key === 'B' || e.key === '.') return 'shoot';
+      return null;
+    }
+
+    function resolveClickerIntent(rawAction) {
+      if (!rawAction) return null;
+      if (settings.twoKeyClickerMode) {
+        return rawAction === 'next' ? 'next' : 'shoot';
+      }
+      return rawAction;
+    }
+
+    function getIntentLabel(intent) {
+      if (intent === 'prev') return '上一個相框';
+      if (intent === 'next') return '下一個相框';
+      if (intent === 'shoot') return '拍照 / 關閉結果畫面';
+      return '未對應';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const rawAction = getClickerRawAction(e);
+      const intent = resolveClickerIntent(rawAction);
+      const keyDesc = e.code || e.key || 'Unknown';
+      const status = intent ? `✓ 對應：${getIntentLabel(intent)}` : '⚠️ 未在支援清單內';
+      testOutput.textContent = `收到按鍵：${keyDesc}（${status}）`;
+    });
+
+    renderUI();
+  </script>
+</body>
+
+</html>

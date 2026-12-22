@@ -6,5 +6,11 @@
     "api/sync-drive.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/backstage",
+      "destination": "/backstage.html"
+    }
+  ]
 }
