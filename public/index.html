@@ -280,8 +280,10 @@
         </button>
 
         <p class="text-xs text-center text-cream-200/70 mt-2.5">
-          💡 提示：也可按鍵盤 <kbd class="px-1.5 py-0.5 rounded bg-olive-800 border border-white/20 text-cream-100">空白鍵</kbd>
-          或使用藍牙自拍器控制拍照時機
+          💡 也可以用翻頁器或鍵盤：<kbd class="px-1.5 py-0.5 rounded bg-olive-800 border border-white/20 text-cream-100">◀</kbd>
+          <kbd class="px-1.5 py-0.5 rounded bg-olive-800 border border-white/20 text-cream-100">▶</kbd> 換相框，
+          <kbd class="px-1.5 py-0.5 rounded bg-olive-800 border border-white/20 text-cream-100">空白鍵</kbd> /
+          <kbd class="px-1.5 py-0.5 rounded bg-olive-800 border border-white/20 text-cream-100">Enter</kbd> / ● 拍照
         </p>
       </div>
 
@@ -478,6 +480,31 @@
         </div>
       </section>
 
+      <!-- 區塊 4：藍牙翻頁器設定與按鍵測試 -->
+      <section class="space-y-3 pt-4 border-t border-white/10">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-cream-50">🖱️ 4. 藍牙翻頁器設定</h3>
+        </div>
+
+        <label
+          class="flex items-start justify-between gap-3 p-3 rounded-2xl bg-olive-950/60 border border-white/10 cursor-pointer">
+          <div class="space-y-1">
+            <span class="text-xs font-bold text-cream-100 block">兩鍵翻頁器模式</span>
+            <span class="text-[11px] text-cream-200/70 leading-relaxed block">
+              預設關閉（三鍵模式：◀ ▶ 換相框、中間鍵拍照／返回）。若翻頁器只有兩顆鍵，開啟後改為「下一頁」循環換相框、「上一頁」拍照／返回。
+            </span>
+          </div>
+          <input id="twoKeyClickerToggle" type="checkbox" class="mt-0.5 w-4 h-4 shrink-0 accent-gold-500 rounded" />
+        </label>
+
+        <div class="p-3 rounded-2xl bg-olive-950/40 border border-gold-500/25 space-y-1.5">
+          <span class="text-xs font-bold text-gold-400 block">按鍵測試（現在按翻頁器即可檢查）</span>
+          <p id="clickerKeyTestOutput" class="text-[11px] text-cream-200/80 font-mono">
+            尚未收到按鍵，請按下翻頁器任一鍵...
+          </p>
+        </div>
+      </section>
+
       <div class="mt-auto pt-4 border-t border-white/10">
         <button id="saveAndCloseSettingsBtn"
           class="w-full py-3 rounded-2xl bg-olive-700 hover:bg-olive-600 text-cream-50 font-bold text-sm transition">
@@ -571,7 +598,11 @@
       motionThreshold: 30, // 數值越小越靈敏
       cooldownSeconds: 20,
       lastTriggeredTime: 0,
-      prevMotionFrame: null
+      prevMotionFrame: null,
+      // 藍牙翻頁器與結果畫面保護設定
+      twoKeyClickerMode: localStorage.getItem('photobooth_two_key_mode') === 'true',
+      resultLockUntil: 0,
+      resultAutoCloseTimer: null
     };
 
     // --- 2. DOM 元素參照 ---
@@ -652,6 +683,7 @@
       state.frames.forEach((frame) => {
         const isSelected = frame.id === state.selectedFrameId;
         const btn = document.createElement('button');
+        if (isSelected) btn.dataset.selected = 'true';
         btn.className = `group relative rounded-2xl overflow-hidden border-2 transition text-left flex flex-col bg-olive-900 ${isSelected
           ? 'border-gold-400 ring-2 ring-gold-400/40 scale-[1.02]'
           : 'border-white/10 hover:border-white/30 opacity-85 hover:opacity-100'
@@ -668,11 +700,23 @@
           </div>
         `;
         btn.addEventListener('click', () => {
+          btn.blur();
           state.selectedFrameId = frame.id;
           renderFrameSelector();
         });
         grid.appendChild(btn);
       });
+    }
+
+    function cycleFrame(step) {
+      if (!state.frames.length) return;
+      const idx = state.frames.findIndex((f) => f.id === state.selectedFrameId);
+      const currentIdx = idx >= 0 ? idx : 0;
+      const nextIdx = (currentIdx + step + state.frames.length) % state.frames.length;
+      state.selectedFrameId = state.frames[nextIdx].id;
+      renderFrameSelector();
+      document.querySelector('#frameSelectorGrid [data-selected="true"]')
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
     // --- 6. AI 語音合成引擎 (Web Speech API) 與本機持久化 (IndexedDB + 本機資料夾) ---
@@ -1272,22 +1316,93 @@
       );
 
       setTimeout(() => {
-        document.getElementById('resultModal').classList.remove('hidden');
+        const resultModal = document.getElementById('resultModal');
+        resultModal.classList.remove('hidden');
+        // 前 3 秒忽略按鍵，避免拍完誤關 QR Code
+        state.resultLockUntil = Date.now() + 3000;
+        // 60 秒無操作自動返回拍照畫面
+        if (state.resultAutoCloseTimer) clearTimeout(state.resultAutoCloseTimer);
+        state.resultAutoCloseTimer = setTimeout(() => {
+          closeResultModal();
+        }, 60 * 1000);
       }, 280);
     }
 
     // --- 10. 事件綁定與團隊後台邏輯 ---
-    document.getElementById('captureBtn').addEventListener('click', startCaptureSequence);
+    document.getElementById('captureBtn').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      startCaptureSequence();
+    });
 
-    // 支援空白鍵 / Enter 鍵觸發拍照（方便接無線藍牙自拍器）
+    // 藍牙翻頁器與鍵盤統一按鍵控制
+    const CLICKER_KEYMAP = {
+      prev: ['PageUp', 'ArrowLeft', 'ArrowUp'],
+      next: ['PageDown', 'ArrowRight', 'ArrowDown'],
+      shoot: ['Enter', 'NumpadEnter', 'Space', 'F5', 'Escape', 'KeyB', 'Period']
+    };
+
+    function getClickerRawAction(e) {
+      for (const [action, codes] of Object.entries(CLICKER_KEYMAP)) {
+        if (codes.includes(e.code) || codes.includes(e.key)) return action;
+      }
+      if (e.key === 'b' || e.key === 'B' || e.key === '.') return 'shoot';
+      return null;
+    }
+
+    function resolveClickerIntent(rawAction) {
+      if (!rawAction) return null;
+      if (state.twoKeyClickerMode) {
+        return rawAction === 'next' ? 'next' : 'shoot';
+      }
+      return rawAction;
+    }
+
+    function getIntentLabel(intent) {
+      if (intent === 'prev') return '上一個相框';
+      if (intent === 'next') return '下一個相框';
+      if (intent === 'shoot') return '拍照 / 關閉結果畫面';
+      return '未對應';
+    }
+
+    function isModalVisible(id) {
+      const el = document.getElementById(id);
+      return Boolean(el && !el.classList.contains('hidden'));
+    }
+
     document.addEventListener('keydown', (e) => {
-      const isModalOpen =
-        !document.getElementById('resultModal').classList.contains('hidden') ||
-        !document.getElementById('settingsModal').classList.contains('hidden') ||
-        !document.getElementById('galleryModal').classList.contains('hidden');
-      if (isModalOpen) return;
-      if (e.code === 'Space' || e.code === 'Enter') {
-        e.preventDefault();
+      const rawAction = getClickerRawAction(e);
+      const intent = resolveClickerIntent(rawAction);
+
+      const settingsOpen = isModalVisible('settingsModal');
+      if (settingsOpen) {
+        // 後台打開時不攔截一般操作，但同步更新「按鍵測試」顯示
+        const testOutput = document.getElementById('clickerKeyTestOutput');
+        if (testOutput) {
+          const keyDesc = e.code || e.key || 'Unknown';
+          const status = intent ? `✓ 對應：${getIntentLabel(intent)}` : '⚠️ 未在支援清單內';
+          testOutput.textContent = `收到按鍵：${keyDesc}（${status}）`;
+        }
+        return;
+      }
+
+      if (isModalVisible('galleryModal')) return;
+      if (!intent) return;
+
+      e.preventDefault();
+      if (e.repeat || state.isCountingDown) return;
+
+      if (isModalVisible('resultModal')) {
+        if (intent === 'shoot' && Date.now() >= state.resultLockUntil) {
+          closeResultModal();
+        }
+        return;
+      }
+
+      if (intent === 'prev') {
+        cycleFrame(-1);
+      } else if (intent === 'next') {
+        cycleFrame(1);
+      } else if (intent === 'shoot') {
         startCaptureSequence();
       }
     });
@@ -1315,9 +1430,16 @@
     // 結果彈窗控制
     function closeResultModal() {
       document.getElementById('resultModal').classList.add('hidden');
+      if (state.resultAutoCloseTimer) {
+        clearTimeout(state.resultAutoCloseTimer);
+        state.resultAutoCloseTimer = null;
+      }
     }
     document.getElementById('closeResultModalBtn').addEventListener('click', closeResultModal);
-    document.getElementById('retakeBtn').addEventListener('click', closeResultModal);
+    document.getElementById('retakeBtn').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      closeResultModal();
+    });
 
     // 後台設定抽屜控制
     const settingsModal = document.getElementById('settingsModal');
@@ -1430,6 +1552,17 @@
       state.cooldownSeconds = parseInt(e.target.value, 10);
       document.getElementById('cooldownVal').textContent = state.cooldownSeconds;
     });
+
+    // 藍牙翻頁器兩鍵模式開關綁定
+    const twoKeyToggle = document.getElementById('twoKeyClickerToggle');
+    if (twoKeyToggle) {
+      twoKeyToggle.checked = state.twoKeyClickerMode;
+      twoKeyToggle.addEventListener('change', (e) => {
+        state.twoKeyClickerMode = e.target.checked;
+        localStorage.setItem('photobooth_two_key_mode', String(state.twoKeyClickerMode));
+        showToast(state.twoKeyClickerMode ? '已切換為「兩鍵翻頁器模式」' : '已切換為「三鍵翻頁器模式」');
+      });
+    }
 
     // --- 11. 啟動系統 ---
     window.onload = function () {
