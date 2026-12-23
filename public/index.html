@@ -462,7 +462,7 @@
       }, 2800);
     }
 
-    // --- 4. 內建 5 款相框載入 ---
+    // --- 4. 內建 10 款相框載入 ---
 
     function createBuiltinImageFrame(id, name, imgSrc) {
       const img = new Image();
@@ -477,13 +477,18 @@
       };
     }
 
-    // 定義 5 款內建相框（皆讀取自 public/frames/1.png ~ 5.png）
+    // 定義 10 款內建相框（皆讀取自 public/frames/1.png ~ 10.png）
     const BUILTIN_FRAMES = [
       createBuiltinImageFrame('jesus-heart-hand', '耶穌手比愛心', 'frames/1.png'),
       createBuiltinImageFrame('jesus-big-heart', '耶穌頭上大愛心', 'frames/2.png'),
       createBuiltinImageFrame('taiwan-fig', '守望台灣 × 無花果樹', 'frames/3.png'),
       createBuiltinImageFrame('polaroid-come-see', '你來看！文青拍貼框', 'frames/4.png'),
-      createBuiltinImageFrame('spotlight-encounter', '聚光燈下的相遇', 'frames/5.png')
+      createBuiltinImageFrame('spotlight-encounter', '聚光燈下的相遇', 'frames/5.png'),
+      createBuiltinImageFrame('sky-viewfinder-rec', '天空觀景窗 REC', 'frames/6.png'),
+      createBuiltinImageFrame('burgundy-lace-frame', '酒紅復古花邊', 'frames/7.png'),
+      createBuiltinImageFrame('jesus-loaves-fish', '耶穌五餅二魚', 'frames/8.png'),
+      createBuiltinImageFrame('vintage-film-101', '復古底片 101', 'frames/9.png'),
+      createBuiltinImageFrame('sketch-polaroid', '手繪拍立得', 'frames/10.png')
     ];
 
     state.frames = [...BUILTIN_FRAMES];
