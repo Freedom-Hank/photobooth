@@ -391,7 +391,8 @@
       lastSnapshotFilename: '',
       // 動態偵測設定（由 /backstage 設定透過 localStorage 同步）
       motionEnabled: true,
-      motionThreshold: 45,
+      motionThreshold: 30,
+      motionAreaThreshold: 0.035,
       cooldownSeconds: 20,
       lastTriggeredTime: 0,
       prevMotionFrame: null,
@@ -427,7 +428,10 @@
       }
       state.motionEnabled = parsed.motionEnabled !== undefined ? Boolean(parsed.motionEnabled) : true;
       const sensitivity = typeof parsed.motionSensitivity === 'number' ? parsed.motionSensitivity : 30;
-      state.motionThreshold = 75 - sensitivity;
+      const t = Math.max(0, Math.min(1, (sensitivity - 15) / 45));
+      // 靈敏度 15(低)→60(高)：像素色差門檻 38→14，中央區域變動面積門檻 6%→1.5%
+      state.motionThreshold = Math.round(38 - t * 24);
+      state.motionAreaThreshold = 0.06 - t * 0.045;
       state.cooldownSeconds = typeof parsed.cooldownSeconds === 'number' ? parsed.cooldownSeconds : 20;
       state.twoKeyClickerMode = parsed.twoKeyClickerMode !== undefined
         ? Boolean(parsed.twoKeyClickerMode)
@@ -439,9 +443,9 @@
     const videoEl = document.getElementById('webcamVideo');
     const previewCanvas = document.getElementById('previewCanvas');
     const ctx = previewCanvas.getContext('2d');
-    const motionCanvas = document.createElement('canvas'); // 用於低解析度動態比對
-    motionCanvas.width = 64;
-    motionCanvas.height = 48;
+    const motionCanvas = document.createElement('canvas'); // 用於中央區域動態比對
+    motionCanvas.width = 96;
+    motionCanvas.height = 72;
     const motionCtx = motionCanvas.getContext('2d', { willReadFrequently: true });
 
     // 設定畫布標準 4:3 高畫質輸出尺寸
@@ -646,22 +650,33 @@
       c.fillText('📷 模擬預覽模式（請接上視訊鏡頭以顯示即時畫面）', w / 2, h * 0.46);
     }
 
-    // 輕量動態偵測：偵測到訪客走近時自動播放 AI 迎賓語音
+    // 輕量動態偵測：鎖定畫面中央 60% × 70% 區域（適配超廣角鏡頭如 Insta360）
     function checkMotionAndTriggerVoice() {
       if (!state.motionEnabled || state.isMockMode || videoEl.readyState < 2) return;
 
-      motionCtx.drawImage(videoEl, 0, 0, motionCanvas.width, motionCanvas.height);
+      const vw = videoEl.videoWidth;
+      const vh = videoEl.videoHeight;
+      if (!vw || !vh) return;
+
+      // 只取畫面正中央 60% 寬 × 70% 高（左右各避開 20%、上下各避開 15%）
+      const roiX = vw * 0.2;
+      const roiY = vh * 0.15;
+      const roiW = vw * 0.6;
+      const roiH = vh * 0.7;
+
+      motionCtx.drawImage(videoEl, roiX, roiY, roiW, roiH, 0, 0, motionCanvas.width, motionCanvas.height);
       const currData = motionCtx.getImageData(0, 0, motionCanvas.width, motionCanvas.height).data;
 
       if (state.prevMotionFrame) {
         let diffPixels = 0;
         const totalPixels = motionCanvas.width * motionCanvas.height;
         for (let i = 0; i < currData.length; i += 4) {
-          const lumDiff =
-            Math.abs(currData[i] - state.prevMotionFrame[i]) * 0.3 +
-            Math.abs(currData[i + 1] - state.prevMotionFrame[i + 1]) * 0.59 +
-            Math.abs(currData[i + 2] - state.prevMotionFrame[i + 2]) * 0.11;
-          if (lumDiff > state.motionThreshold) {
+          const colorDiff = Math.max(
+            Math.abs(currData[i] - state.prevMotionFrame[i]),
+            Math.abs(currData[i + 1] - state.prevMotionFrame[i + 1]),
+            Math.abs(currData[i + 2] - state.prevMotionFrame[i + 2])
+          );
+          if (colorDiff > state.motionThreshold) {
             diffPixels++;
           }
         }
@@ -671,8 +686,8 @@
         const dotEl = document.getElementById('sensorDot');
         const textEl = document.getElementById('sensorText');
 
-        // 畫面變動超過 12% 代表有人走入鏡頭前
-        if (motionRatio > 0.12) {
+        // 中央區域變動超過面積門檻（依後台靈敏度 1.5% ~ 6%）即觸發迎賓語音
+        if (motionRatio > state.motionAreaThreshold) {
           if (now - state.lastTriggeredTime > state.cooldownSeconds * 1000) {
             state.lastTriggeredTime = now;
             speakWelcomeMessage(false);
