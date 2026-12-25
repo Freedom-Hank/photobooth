@@ -49,7 +49,7 @@ async function listAllPhotoBlobs(listFn) {
   return allBlobs;
 }
 
-async function syncSingleBlob(blob, drive, folderId, delFn) {
+async function uploadBlobToDrive(blob, drive, folderId) {
   const response = await fetch(blob.url);
   if (!response.ok || !response.body) {
     throw new Error(`無法讀取 Blob 檔案 (${response.status})`);
@@ -75,11 +75,9 @@ async function syncSingleBlob(blob, drive, folderId, delFn) {
     throw new Error('Google Drive 未回傳檔案 ID，已中止刪除');
   }
 
-  // 確認 Google Drive 已經成功寫入，才刪除 Vercel Blob 釋放空間
-  await delFn(blob.url);
-
   return {
     pathname: blob.pathname,
+    url: blob.url,
     driveFileId: driveRes.data.id
   };
 }
@@ -147,17 +145,18 @@ module.exports = async function handler(req, res) {
     const synced = [];
     const failures = [];
 
-    // 限制每組最多 5 張並發處理，避免尖峰時段超時或觸發速率限制
+    // 限制每組最多 5 張並發上傳，確認寫入 Google Drive 後再整組批次刪除 Blob 以節省 Advanced Operations 額度
     for (let i = 0; i < batch.length; i += CONCURRENCY_LIMIT) {
       const chunk = batch.slice(i, i + CONCURRENCY_LIMIT);
       const results = await Promise.allSettled(
-        chunk.map((blob) => syncSingleBlob(blob, drive, folderId, del))
+        chunk.map((blob) => uploadBlobToDrive(blob, drive, folderId))
       );
 
+      const chunkUploaded = [];
       results.forEach((result, idx) => {
         const target = chunk[idx];
         if (result.status === 'fulfilled') {
-          synced.push(result.value);
+          chunkUploaded.push(result.value);
         } else {
           console.error(`Sync failed for ${target.pathname}:`, result.reason);
           failures.push({
@@ -166,6 +165,27 @@ module.exports = async function handler(req, res) {
           });
         }
       });
+
+      if (chunkUploaded.length > 0) {
+        try {
+          // 確認 Google Drive 已經成功寫入，才批次刪除 Vercel Blob 釋放空間
+          await del(chunkUploaded.map((item) => item.url));
+          chunkUploaded.forEach((item) => {
+            synced.push({
+              pathname: item.pathname,
+              driveFileId: item.driveFileId
+            });
+          });
+        } catch (delErr) {
+          console.error('Batch delete failed:', delErr);
+          chunkUploaded.forEach((item) => {
+            failures.push({
+              pathname: item.pathname,
+              error: `已上傳至 Google Drive，但批次刪除 Blob 失敗: ${delErr?.message || '未知錯誤'}`
+            });
+          });
+        }
+      }
     }
 
     return res.status(200).json({
