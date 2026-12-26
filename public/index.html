@@ -58,7 +58,7 @@
     }
 
     ::-webkit-scrollbar-thumb {
-      background: rgba(var(--pb-accent-rgb, 200 155 84), 0.5);
+      background: rgb(var(--pb-accent-rgb, 200 155 84) / 0.5);
       border-radius: 9999px;
     }
   </style>
@@ -108,11 +108,10 @@
     <!-- 左側／中央：即時相機與相框預覽舞台（自動依橫／直式相框調整比例） -->
     <div class="w-full lg:w-2/3 flex flex-col items-center justify-center">
       <div id="stageContainer"
-        class="relative w-full max-h-[68vh] rounded-3xl overflow-hidden bg-pb-deep border-2 border-pb-accent/30 shadow-2xl flex items-center justify-center transition-all duration-300"
-        style="aspect-ratio: 4 / 3;">
+        class="relative max-w-full max-h-[68vh] rounded-3xl overflow-hidden bg-pb-deep border-2 border-pb-accent/30 shadow-2xl flex items-center justify-center transition-all duration-300">
 
         <video id="webcamVideo" autoplay playsinline muted class="hidden"></video>
-        <canvas id="previewCanvas" class="w-full h-full object-contain"></canvas>
+        <canvas id="previewCanvas" class="block max-w-full max-h-[68vh] w-auto h-auto"></canvas>
 
         <!-- 無鏡頭時的友善提示與模擬模式按鈕 -->
         <div id="cameraFallbackOverlay"
@@ -139,11 +138,11 @@
           </div>
         </div>
 
-        <!-- 無相框時的提醒浮條（提醒工作人員放入相框） -->
+        <!-- 無相框／載入失敗時的提醒浮條 -->
         <div id="noFrameOverlay"
           class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 w-[92%] max-w-lg rounded-2xl bg-pb-deep/90 border border-amber-400/50 backdrop-blur-md px-4 py-3 text-center shadow-xl z-20">
-          <p class="text-sm font-bold text-amber-300">🖼️ 尚未放入活動相框</p>
-          <p class="text-xs text-pb-muted/85 mt-1 leading-relaxed">
+          <p id="noFrameOverlayTitle" class="text-sm font-bold text-amber-300">🖼️ 尚未放入活動相框</p>
+          <p id="noFrameOverlayBody" class="text-xs text-pb-muted/85 mt-1 leading-relaxed">
             請先將相框 PNG（橫式／直式皆可）放入 <code class="text-pb-accent-light">public/frames/</code>，並在 <code class="text-pb-accent-light">public/config/event.js</code> 的 <code class="text-pb-accent-light">frames</code> 中設定後即可開始拍照。
           </p>
         </div>
@@ -162,8 +161,8 @@
         <!-- 快門白色閃光層 -->
         <div id="flashOverlay" class="hidden absolute inset-0 bg-white pointer-events-none z-30"></div>
 
-        <!-- 左上角快捷功能浮標（鏡像翻轉 / 語音重播） -->
-        <div class="absolute top-3 left-3 flex items-center gap-2 z-10">
+        <!-- 左上角快捷功能浮標（鏡像翻轉 / 語音重播 / 全螢幕） -->
+        <div class="absolute top-3 left-3 flex flex-wrap items-center gap-2 z-10">
           <button id="toggleMirrorBtn" title="切換左右鏡像"
             class="px-3 py-1.5 rounded-full bg-pb-deep/75 hover:bg-pb-main text-pb-text text-xs backdrop-blur-md border border-white/15 flex items-center gap-1.5 transition cursor-pointer">
             <svg class="w-4 h-4 text-pb-accent-light" fill="none" stroke="currentColor" stroke-width="2"
@@ -181,6 +180,16 @@
                 d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
             </svg>
             <span>聆聽語音</span>
+          </button>
+
+          <button id="toggleFullscreenBtn" title="切換全螢幕顯示"
+            class="px-3 py-1.5 rounded-full bg-pb-deep/75 hover:bg-pb-main text-pb-text text-xs backdrop-blur-md border border-white/15 flex items-center gap-1.5 transition cursor-pointer">
+            <svg class="w-4 h-4 text-pb-accent-light" fill="none" stroke="currentColor" stroke-width="2"
+              viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+            <span>全螢幕</span>
           </button>
         </div>
       </div>

@@ -2,7 +2,7 @@
  * 相框管理模組：
  * - 支援從 public/frames/ 載入任意比例的橫式／直式 PNG 相框
  * - 自動偵測每張相框的實際長寬比，並計算最適合的輸出畫布尺寸
- * - 不提供無相框模式：當未設定相框或相框皆載入失敗時，回報 hasFrames() = false 供主頁顯示提醒
+ * - 區分「尚未設定相框」、「載入中」與「路徑載入失敗」狀態，避免未載入完成就誤拍照
  */
 
 function toEven(n) {
@@ -61,6 +61,7 @@ export function createFrameManager(eventConfig, { onFrameUpdated } = {}) {
     };
 
     img.onerror = () => {
+      frameObj.loaded = false;
       frameObj.failed = true;
       console.warn(`相框圖片載入失敗: ${item.src}`);
       if (typeof onFrameUpdated === 'function') {
@@ -78,25 +79,44 @@ export function createFrameManager(eventConfig, { onFrameUpdated } = {}) {
     return frames;
   }
 
+  function getLoadedFrames() {
+    return frames.filter((f) => f.loaded && !f.failed);
+  }
+
+  function getFailedFrames() {
+    return frames.filter((f) => f.failed);
+  }
+
+  function getPendingFrames() {
+    return frames.filter((f) => !f.loaded && !f.failed);
+  }
+
+  function getStatus() {
+    if (frames.length === 0) return 'empty';
+    if (getLoadedFrames().length > 0) return 'ready';
+    if (getPendingFrames().length > 0) return 'loading';
+    return 'failed';
+  }
+
   function hasFrames() {
-    return frames.some((f) => !f.failed);
+    return getLoadedFrames().length > 0;
   }
 
   function getActiveFrame() {
-    const valid = frames.filter((f) => !f.failed);
+    const valid = getLoadedFrames();
     if (!valid.length) return null;
     return valid.find((f) => f.id === selectedFrameId) || valid[0];
   }
 
   function selectFrame(id) {
-    const found = frames.find((f) => f.id === id && !f.failed);
+    const found = getLoadedFrames().find((f) => f.id === id);
     if (!found) return null;
     selectedFrameId = found.id;
     return found;
   }
 
   function cycleFrame(step) {
-    const valid = frames.filter((f) => !f.failed);
+    const valid = getLoadedFrames();
     if (!valid.length) return null;
     const idx = valid.findIndex((f) => f.id === selectedFrameId);
     const currentIdx = idx >= 0 ? idx : 0;
@@ -119,6 +139,9 @@ export function createFrameManager(eventConfig, { onFrameUpdated } = {}) {
 
   return {
     getFrames,
+    getLoadedFrames,
+    getFailedFrames,
+    getStatus,
     hasFrames,
     getActiveFrame,
     selectFrame,

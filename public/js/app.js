@@ -32,6 +32,8 @@ const state = {
   uploadUrl: resolveUploadUrl(EVENT_CONFIG.api?.uploadUrl),
   lastSnapshotBlob: null,
   lastSnapshotFilename: '',
+  lastPreviewObjectUrl: '',
+  cameraDeviceId: '',
   motionEnabled: true,
   motionThreshold: 30,
   motionAreaThreshold: 0.035,
@@ -162,27 +164,21 @@ function syncCanvasToActiveFrame() {
   const targetW = active?.width || EVENT_CONFIG.canvas?.defaultWidth || 1280;
   const targetH = active?.height || EVENT_CONFIG.canvas?.defaultHeight || 960;
 
-  if (state.canvasWidth !== targetW || state.canvasHeight !== targetH) {
+  if (
+    state.canvasWidth !== targetW ||
+    state.canvasHeight !== targetH ||
+    previewCanvas.width !== targetW ||
+    previewCanvas.height !== targetH
+  ) {
     state.canvasWidth = targetW;
     state.canvasHeight = targetH;
     previewCanvas.width = targetW;
     previewCanvas.height = targetH;
   }
 
+  // 由 <canvas> 自身寬高比自然撐開容器，避免直式相框在窄螢幕出現黑邊
   if (stageContainer) {
     stageContainer.style.aspectRatio = `${targetW} / ${targetH}`;
-    const isPortrait = targetH > targetW;
-    if (isPortrait) {
-      stageContainer.classList.remove('w-full');
-      stageContainer.style.height = '68vh';
-      stageContainer.style.width = 'auto';
-      stageContainer.style.maxWidth = '100%';
-    } else {
-      stageContainer.classList.add('w-full');
-      stageContainer.style.height = 'auto';
-      stageContainer.style.width = '';
-      stageContainer.style.maxWidth = '100%';
-    }
   }
 }
 
@@ -217,27 +213,51 @@ function updateAudioAndSensorUI() {
   }
 }
 
-function applyBackstageSettings() {
+function applyBackstageSettings({ restartCameraOnChange = false } = {}) {
   const settings = loadSettings();
   const thresholds = computeMotionThresholds(settings.motionSensitivity);
+  const prevCameraId = state.cameraDeviceId;
+
   state.motionEnabled = settings.motionEnabled;
   state.motionThreshold = thresholds.motionThreshold;
   state.motionAreaThreshold = thresholds.motionAreaThreshold;
   state.cooldownSeconds = settings.cooldownSeconds;
   state.twoKeyClickerMode = settings.twoKeyClickerMode;
+  state.cameraDeviceId = settings.cameraDeviceId || '';
   updateAudioAndSensorUI();
+
+  if (restartCameraOnChange && prevCameraId !== state.cameraDeviceId) {
+    startCamera();
+  }
 }
 
-// 7. 相框選擇器渲染與無相框提醒狀態
+// 7. 相框選擇器渲染與無相框／載入失敗提醒狀態
 function updateFrameEmptyState() {
-  const hasAnyFrame = frameManager.hasFrames();
+  const status = frameManager.getStatus();
+  const failedFrames = frameManager.getFailedFrames();
+  const hasAnyFrame = status === 'ready';
   const noFrameOverlay = document.getElementById('noFrameOverlay');
+  const overlayTitle = document.getElementById('noFrameOverlayTitle');
+  const overlayBody = document.getElementById('noFrameOverlayBody');
   const captureBtn = document.getElementById('captureBtn');
   const captureBtnLabel = document.getElementById('captureBtnLabel');
   const countdownSec = Math.max(1, Number(EVENT_CONFIG.capture?.countdownSeconds) || 3);
 
   if (noFrameOverlay) {
     noFrameOverlay.classList.toggle('hidden', hasAnyFrame);
+    if (!hasAnyFrame && overlayTitle && overlayBody) {
+      if (status === 'loading') {
+        overlayTitle.textContent = '⏳ 正在載入活動相框...';
+        overlayBody.textContent = '請稍候，相框圖片載入完成後即可開始拍照。';
+      } else if (status === 'failed') {
+        const failedPaths = failedFrames.map((f) => f.imgSrc).join('、');
+        overlayTitle.textContent = '⚠️ 相框圖片載入失敗';
+        overlayBody.innerHTML = `找不到設定的相框檔案：<code class="text-amber-200">${failedPaths}</code>，請確認檔名與 <code class="text-pb-accent-light">public/frames/</code> 路徑是否正確。`;
+      } else {
+        overlayTitle.textContent = '🖼️ 尚未放入活動相框';
+        overlayBody.innerHTML = `請先將相框 PNG（橫式／直式皆可）放入 <code class="text-pb-accent-light">public/frames/</code>，並在 <code class="text-pb-accent-light">public/config/event.js</code> 的 <code class="text-pb-accent-light">frames</code> 中設定後即可開始拍照。`;
+      }
+    }
   }
   if (captureBtn) {
     captureBtn.disabled = !hasAnyFrame;
@@ -247,14 +267,18 @@ function updateFrameEmptyState() {
   if (captureBtnLabel) {
     captureBtnLabel.textContent = hasAnyFrame
       ? `點擊拍照（${countdownSec}秒倒數）`
-      : '請先放入相框後再拍照';
+      : status === 'loading'
+        ? '相框載入中...'
+        : '請先放入相框後再拍照';
   }
 }
 
 function renderFrameSelector() {
   const grid = document.getElementById('frameSelectorGrid');
   const countLabel = document.getElementById('frameCountLabel');
-  const validFrames = frameManager.getFrames().filter((f) => !f.failed);
+  const status = frameManager.getStatus();
+  const validFrames = frameManager.getLoadedFrames();
+  const failedFrames = frameManager.getFailedFrames();
   const active = frameManager.getActiveFrame();
 
   updateFrameEmptyState();
@@ -262,13 +286,32 @@ function renderFrameSelector() {
   if (!grid || !countLabel) return;
 
   if (!validFrames.length) {
-    countLabel.textContent = '尚未放入相框';
-    grid.innerHTML = `
-      <div class="col-span-full rounded-2xl border border-amber-400/40 bg-amber-500/10 px-4 py-4 text-xs text-amber-200 leading-relaxed space-y-1.5">
-        <p class="font-bold text-amber-300">⚠️ 尚未偵測到活動相框</p>
-        <p>請將相框 PNG（支援橫式或直式）放進 <code class="px-1 py-0.5 rounded bg-black/30 text-pb-accent-light">public/frames/</code>，並在 <code class="px-1 py-0.5 rounded bg-black/30 text-pb-accent-light">public/config/event.js</code> 的 <code class="text-pb-accent-light">frames</code> 清單中填入檔案路徑。</p>
-      </div>
-    `;
+    if (status === 'loading') {
+      countLabel.textContent = '載入中...';
+      grid.innerHTML = `
+        <div class="col-span-full rounded-2xl border border-white/10 bg-pb-main/60 px-4 py-4 text-xs text-pb-muted/80 text-center">
+          ⏳ 正在載入相框圖片...
+        </div>
+      `;
+    } else if (status === 'failed') {
+      countLabel.textContent = '載入失敗';
+      const listHtml = failedFrames.map((f) => `<li><code>${f.imgSrc}</code></li>`).join('');
+      grid.innerHTML = `
+        <div class="col-span-full rounded-2xl border border-rose-400/40 bg-rose-500/10 px-4 py-4 text-xs text-rose-200 leading-relaxed space-y-1.5">
+          <p class="font-bold text-rose-300">⚠️ 相框圖片載入失敗</p>
+          <p>找不到以下檔案，請檢查 <code class="text-pb-accent-light">public/config/event.js</code> 的路徑與 <code class="text-pb-accent-light">public/frames/</code>：</p>
+          <ul class="list-disc list-inside text-[11px] opacity-90">${listHtml}</ul>
+        </div>
+      `;
+    } else {
+      countLabel.textContent = '尚未放入相框';
+      grid.innerHTML = `
+        <div class="col-span-full rounded-2xl border border-amber-400/40 bg-amber-500/10 px-4 py-4 text-xs text-amber-200 leading-relaxed space-y-1.5">
+          <p class="font-bold text-amber-300">⚠️ 尚未偵測到活動相框</p>
+          <p>請將相框 PNG（支援橫式或直式）放進 <code class="px-1 py-0.5 rounded bg-black/30 text-pb-accent-light">public/frames/</code>，並在 <code class="px-1 py-0.5 rounded bg-black/30 text-pb-accent-light">public/config/event.js</code> 的 <code class="text-pb-accent-light">frames</code> 清單中填入檔案路徑。</p>
+        </div>
+      `;
+    }
     return;
   }
 
@@ -324,6 +367,7 @@ function cycleFrameAndRender(step) {
 async function startCamera() {
   const fallbackEl = document.getElementById('cameraFallbackOverlay');
   await initCamera(videoEl, {
+    deviceId: state.cameraDeviceId,
     onReady() {
       state.isMockMode = false;
       fallbackEl?.classList.add('hidden');
@@ -427,17 +471,21 @@ function takeSnapshot() {
   }
   audioManager.playShutterSound();
 
-  const dataUrl = previewCanvas.toDataURL('image/png');
   const imgPreview = document.getElementById('capturedImagePreview');
-  if (imgPreview) imgPreview.src = dataUrl;
-
   const prefix = (EVENT_CONFIG.meta?.filenamePrefix || 'photobooth').replace(/[^a-zA-Z0-9._-]/g, '') || 'photobooth';
   const qrFilename = `${prefix}_${formatLocalTimestamp()}.jpg`;
   const jpegQuality = Number(EVENT_CONFIG.capture?.jpegQuality) || 0.92;
 
+  // 只執行一次 toBlob 同時用於預覽與上傳，避免同步 toDataURL 造成快門微卡頓
   previewCanvas.toBlob(
     (blob) => {
       if (!blob) return;
+      if (state.lastPreviewObjectUrl) {
+        URL.revokeObjectURL(state.lastPreviewObjectUrl);
+      }
+      state.lastPreviewObjectUrl = URL.createObjectURL(blob);
+      if (imgPreview) imgPreview.src = state.lastPreviewObjectUrl;
+
       state.lastSnapshotBlob = blob;
       state.lastSnapshotFilename = qrFilename;
       uploadPhotoAndRenderQR(blob, qrFilename);
@@ -517,6 +565,27 @@ function bindEvents() {
     if (played) showToast('正在播放迎賓語音...');
   });
 
+  const fullscreenBtn = document.getElementById('toggleFullscreenBtn');
+  if (fullscreenBtn) {
+    const updateFullscreenLabel = () => {
+      const span = fullscreenBtn.querySelector('span');
+      if (span) span.textContent = document.fullscreenElement ? '退出全螢幕' : '全螢幕';
+    };
+    fullscreenBtn.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (_) {
+        showToast('瀏覽器不支援全螢幕切換');
+      }
+      updateFullscreenLabel();
+    });
+    document.addEventListener('fullscreenchange', updateFullscreenLabel);
+  }
+
   document.getElementById('retryCameraBtn')?.addEventListener('click', startCamera);
   document.getElementById('enableMockModeBtn')?.addEventListener('click', () => {
     state.isMockMode = true;
@@ -565,7 +634,7 @@ function bindEvents() {
 
   window.addEventListener('storage', (e) => {
     if (e.key === SETTINGS_STORAGE_KEY || e.key === LEGACY_TWO_KEY_STORAGE_KEY) {
-      applyBackstageSettings();
+      applyBackstageSettings({ restartCameraOnChange: true });
     }
   });
 }
