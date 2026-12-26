@@ -3,28 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>拿但葉與無花果樹｜你的專屬紀念照</title>
+  <title>你的專屬紀念照</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/js/tailwind-config.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            olive: { 950: '#131D17', 900: '#1E2D24', 800: '#2A3F33' },
-            cream: { 50: '#FDFBF7', 100: '#FAF7F2', 200: '#F0EAE0' },
-            gold: { 400: '#DFB673', 500: '#C89B54' }
-          }
-        }
-      }
-    };
-  </script>
   <style>
     body {
-      background-color: #1E2D24;
-      color: #FAF7F2;
+      background-color: var(--pb-bg-main, #1E2D24);
+      color: var(--pb-text-main, #FAF7F2);
       font-family: 'Noto Sans TC', sans-serif;
     }
     .font-serif-tc {
@@ -32,135 +20,46 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 bg-olive-900">
-  <main class="w-full max-w-md bg-olive-950/75 border border-gold-500/35 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col items-center text-center">
-    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/15 border border-gold-500/30 text-gold-400 text-xs font-medium mb-3">
-      <span>🌿</span>
-      <span>拿但葉與無花果樹特展</span>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 bg-pb-main">
+  <main class="w-full max-w-md bg-pb-deep/75 border border-pb-accent/35 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col items-center text-center">
+    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pb-accent/15 border border-pb-accent/30 text-pb-accent-light text-xs font-medium mb-3">
+      <span id="dlBadgeEmoji">✨</span>
+      <span id="dlBadgeText">活動紀念照</span>
     </div>
 
-    <h1 class="text-xl sm:text-2xl font-serif-tc font-bold text-cream-50 mb-1">
-      你的專屬展區紀念照
+    <h1 id="dlHeading" class="text-xl sm:text-2xl font-serif-tc font-bold text-pb-light mb-1">
+      你的專屬活動紀念照
     </h1>
-    <p class="text-xs text-cream-200/75 mb-4">
-      「你在無花果樹底下，我就看見你了。」— 約翰福音 1:48
+    <p id="dlSubtitle" class="text-xs text-pb-muted/75 mb-4">
+      感謝參與！點擊下方按鈕或長按照片即可存入相簿
     </p>
 
-    <!-- 照片顯示區 -->
     <div id="photoCard" class="w-full rounded-2xl overflow-hidden border border-white/15 bg-black shadow-inner mb-4 relative">
-      <div id="imgLoading" class="py-20 text-xs text-cream-200/70">正在載入照片...</div>
-      <img id="photoImg" alt="展區紀念照" class="hidden w-full h-auto object-contain select-auto" />
+      <div id="imgLoading" class="py-20 text-xs text-pb-muted/70">正在載入照片...</div>
+      <img id="photoImg" alt="活動紀念照" class="hidden w-full h-auto object-contain select-auto" />
     </div>
 
-    <!-- 錯誤提示 -->
     <div id="errorBox" class="hidden w-full py-8 px-4 rounded-2xl bg-rose-500/10 border border-rose-400/30 text-rose-200 text-sm mb-4">
       找不到照片連結，請回到拍貼機重新掃描 QR Code。
     </div>
 
-    <!-- 超明顯下載按鈕 -->
     <button id="downloadBtn"
-      class="hidden w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-500 active:scale-[0.98] text-olive-950 font-bold text-base shadow-xl shadow-gold-500/20 flex items-center justify-center gap-2 transition cursor-pointer">
+      class="hidden w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-pb-accent to-pb-accent-light hover:from-pb-accent-light hover:to-pb-accent active:scale-[0.98] text-pb-contrast font-bold text-base shadow-xl shadow-pb-accent/20 flex items-center justify-center gap-2 transition cursor-pointer">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
       </svg>
       <span id="downloadBtnText">儲存紀念照到手機</span>
     </button>
 
-    <p id="iosHint" class="hidden text-xs text-cream-200/75 mt-3 leading-relaxed">
-      💡 <strong class="text-gold-400">iPhone 小提示</strong>：也可以直接<strong>長按上方照片</strong> → 點「<strong>加入「照片」</strong>」即可馬上存入相簿！
+    <p id="iosHint" class="hidden text-xs text-pb-muted/75 mt-3 leading-relaxed">
+      💡 <strong class="text-pb-accent-light">iPhone 小提示</strong>：也可以直接<strong>長按上方照片</strong> → 點「<strong>加入「照片」</strong>」即可馬上存入相簿！
     </p>
   </main>
 
-  <footer class="mt-5 text-[11px] text-cream-200/50">
-    你來看！COME AND SEE
+  <footer id="dlFooter" class="mt-5 text-[11px] text-pb-muted/50">
+    EVENT PHOTOBOOTH
   </footer>
 
-  <script>
-    (function () {
-      const params = new URLSearchParams(window.location.search);
-      const rawUrl = params.get('img') || '';
-
-      // 僅允許安全的 https:// 圖片連結（特別是 Vercel Blob 或官方網域）
-      let safeUrl = '';
-      try {
-        const parsed = new URL(rawUrl);
-        if (parsed.protocol === 'https:') {
-          safeUrl = parsed.toString();
-        }
-      } catch (_) {}
-
-      const imgEl = document.getElementById('photoImg');
-      const loadingEl = document.getElementById('imgLoading');
-      const errorEl = document.getElementById('errorBox');
-      const downloadBtn = document.getElementById('downloadBtn');
-      const downloadBtnText = document.getElementById('downloadBtnText');
-      const iosHint = document.getElementById('iosHint');
-
-      if (!safeUrl) {
-        document.getElementById('photoCard').classList.add('hidden');
-        errorEl.classList.remove('hidden');
-        return;
-      }
-
-      imgEl.onload = () => {
-        loadingEl.classList.add('hidden');
-        imgEl.classList.remove('hidden');
-        downloadBtn.classList.remove('hidden');
-        iosHint.classList.remove('hidden');
-      };
-
-      imgEl.onerror = () => {
-        document.getElementById('photoCard').classList.add('hidden');
-        errorEl.classList.remove('hidden');
-      };
-
-      imgEl.src = safeUrl;
-
-      downloadBtn.addEventListener('click', async () => {
-        downloadBtn.disabled = true;
-        downloadBtnText.textContent = '準備下載中...';
-        try {
-          const res = await fetch(safeUrl);
-          if (!res.ok) throw new Error('Fetch failed');
-          const blob = await res.blob();
-          const filename = '拿但葉與無花果樹_紀念照.jpg';
-
-          // iPhone / Android 若支援原生分享存相簿，優先提供最直覺的系統面板（或直接下載）
-          const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-          if (isIOS && navigator.canShare) {
-            const file = new File([blob], filename, { type: blob.type || 'image/jpeg' });
-            if (navigator.canShare({ files: [file] })) {
-              await navigator.share({
-                files: [file],
-                title: '拿但葉與無花果樹紀念照'
-              });
-              downloadBtnText.textContent = '儲存紀念照到手機';
-              downloadBtn.disabled = false;
-              return;
-            }
-          }
-
-          const objUrl = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = objUrl;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
-          downloadBtnText.textContent = '✓ 已開始下載！';
-          setTimeout(() => {
-            downloadBtnText.textContent = '儲存紀念照到手機';
-            downloadBtn.disabled = false;
-          }, 2200);
-        } catch (err) {
-          // 備用：直接在新分頁開啟純圖片
-          window.open(safeUrl, '_blank', 'noopener,noreferrer');
-          downloadBtnText.textContent = '儲存紀念照到手機';
-          downloadBtn.disabled = false;
-        }
-      });
-    })();
-  </script>
+  <script type="module" src="/js/download-page.js"></script>
 </body>
 </html>

@@ -51,7 +51,7 @@ module.exports = async function handler(req, res) {
     }
 
     const rawName = (req.query && req.query.filename) ? String(req.query.filename) : '';
-    const safeName = (rawName.replace(/[^a-zA-Z0-9._-]/g, '') || `nathanael_${Date.now()}.jpg`);
+    const safeName = (rawName.replace(/[^a-zA-Z0-9._-]/g, '') || `photobooth_${Date.now()}.jpg`);
 
     const { put } = await import('@vercel/blob');
     const blob = await put(`photos/${safeName}`, buffer, {

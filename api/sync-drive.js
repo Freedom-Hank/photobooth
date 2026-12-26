@@ -107,10 +107,17 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const retentionMinutes = Math.max(
-    1,
-    parseInt(process.env.BLOB_RETENTION_MINUTES || String(DEFAULT_RETENTION_MINUTES), 10) || DEFAULT_RETENTION_MINUTES
-  );
+  const rawIgnoreRetention =
+    (req.query && req.query.ignoreRetention) ??
+    (req.body && typeof req.body === 'object' ? req.body.ignoreRetention : undefined);
+  const ignoreRetention = rawIgnoreRetention === true || String(rawIgnoreRetention).toLowerCase() === 'true';
+
+  const retentionMinutes = ignoreRetention
+    ? 0
+    : Math.max(
+        1,
+        parseInt(process.env.BLOB_RETENTION_MINUTES || String(DEFAULT_RETENTION_MINUTES), 10) || DEFAULT_RETENTION_MINUTES
+      );
   const batchLimit = Math.min(
     50,
     Math.max(1, parseInt(process.env.SYNC_BATCH_LIMIT || String(DEFAULT_BATCH_LIMIT), 10) || DEFAULT_BATCH_LIMIT)
