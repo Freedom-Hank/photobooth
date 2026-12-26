@@ -1,12 +1,13 @@
 /**
  * 團隊後台控制器 (public/backstage.html)
- * 包含：鏡頭動態感應設定、翻頁器模式與測試、以及一鍵手動批次同步至 Google Drive。
+ * 包含：鏡頭動態感應設定、翻頁器模式與測試、攝影機鏡頭選擇、以及一鍵手動批次同步至 Google Drive。
  */
 
 import { EVENT_CONFIG } from '../config/event.js';
 import { applyTheme } from './theme.js';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from './settings.js';
 import { getClickerRawAction, resolveClickerIntent, getIntentLabel } from './clicker.js';
+import { listVideoDevices } from './camera.js';
 
 applyTheme(EVENT_CONFIG.theme);
 
@@ -26,6 +27,9 @@ const sensitivityVal = document.getElementById('sensitivityVal');
 const motionCooldown = document.getElementById('motionCooldown');
 const cooldownVal = document.getElementById('cooldownVal');
 const twoKeyToggle = document.getElementById('twoKeyClickerToggle');
+const cameraSelect = document.getElementById('cameraSelect');
+const cameraListHint = document.getElementById('cameraListHint');
+const refreshCamerasBtn = document.getElementById('refreshCamerasBtn');
 const syncStatusText = document.getElementById('syncStatusText');
 const testOutput = document.getElementById('clickerKeyTestOutput');
 
@@ -37,6 +41,12 @@ function renderUI() {
   motionCooldown.value = settings.cooldownSeconds;
   cooldownVal.textContent = settings.cooldownSeconds;
   twoKeyToggle.checked = Boolean(settings.twoKeyClickerMode);
+  if (cameraSelect) {
+    cameraSelect.value = settings.cameraDeviceId || '';
+    if (cameraSelect.value !== (settings.cameraDeviceId || '')) {
+      cameraSelect.value = '';
+    }
+  }
 }
 
 function persist(label) {
@@ -73,10 +83,10 @@ document.getElementById('resetDefaultsBtn')?.addEventListener('click', () => {
   persist('已恢復預設設定');
 });
 
-// 翻頁器按鍵測試（輸入框聚焦時不攔截，方便輸入 CRON_SECRET）
+// 翻頁器按鍵測試（輸入框與下拉選單聚焦時不攔截）
 document.addEventListener('keydown', (e) => {
   const tag = e.target?.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
   const rawAction = getClickerRawAction(e);
   const intent = resolveClickerIntent(rawAction, settings.twoKeyClickerMode);
@@ -85,9 +95,67 @@ document.addEventListener('keydown', (e) => {
   testOutput.textContent = `收到按鍵：${keyDesc}（${status}）`;
 });
 
-renderUI();
+// 2. 攝影機鏡頭清單與切換
+async function populateCameras({ requestPermission = false } = {}) {
+  if (!cameraSelect) return;
+  try {
+    if (requestPermission && navigator.mediaDevices?.getUserMedia) {
+      const tempStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      tempStream.getTracks().forEach((track) => track.stop());
+    }
 
-// 2. 手動一鍵批次同步至 Google Drive
+    const devices = await listVideoDevices();
+    cameraSelect.innerHTML = '';
+
+    const defaultOpt = document.createElement('option');
+    defaultOpt.value = '';
+    defaultOpt.textContent = '系統預設鏡頭（自動選擇）';
+    cameraSelect.appendChild(defaultOpt);
+
+    devices.forEach((device, idx) => {
+      const opt = document.createElement('option');
+      opt.value = device.deviceId;
+      opt.textContent = device.label || `攝影機 ${idx + 1}`;
+      cameraSelect.appendChild(opt);
+    });
+
+    cameraSelect.value = settings.cameraDeviceId || '';
+    if (cameraSelect.value !== (settings.cameraDeviceId || '')) {
+      cameraSelect.value = '';
+    }
+
+    if (cameraListHint) {
+      const hasLabels = devices.some((d) => Boolean(d.label));
+      if (!devices.length) {
+        cameraListHint.textContent = '目前未偵測到攝影機，請確認鏡頭已接上。';
+      } else if (!hasLabels) {
+        cameraListHint.textContent = `偵測到 ${devices.length} 顆鏡頭，點「重新偵測」並允許相機權限即可顯示完整鏡頭名稱。`;
+      } else {
+        cameraListHint.textContent = `已偵測到 ${devices.length} 顆攝影機鏡頭。`;
+      }
+    }
+  } catch (err) {
+    if (cameraListHint) {
+      cameraListHint.textContent = '無法存取鏡頭清單，請確認瀏覽器已允許相機權限。';
+    }
+    console.warn('無法取得鏡頭清單:', err);
+  }
+}
+
+cameraSelect?.addEventListener('change', (e) => {
+  settings.cameraDeviceId = e.target.value;
+  const label = e.target.selectedOptions?.[0]?.textContent || '系統預設鏡頭';
+  persist(`已切換攝影機：${label}`);
+});
+
+refreshCamerasBtn?.addEventListener('click', () => {
+  populateCameras({ requestPermission: true });
+});
+
+renderUI();
+populateCameras({ requestPermission: false });
+
+// 3. 手動一鍵批次同步至 Google Drive
 const SECRET_SESSION_KEY = 'photobooth_cron_secret_session';
 const secretInput = document.getElementById('cronSecretInput');
 const rememberSecretToggle = document.getElementById('rememberSecretToggle');

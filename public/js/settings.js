@@ -9,7 +9,8 @@ export const DEFAULT_SETTINGS = {
   motionEnabled: true,
   motionSensitivity: 30,
   cooldownSeconds: 20,
-  twoKeyClickerMode: false
+  twoKeyClickerMode: false,
+  cameraDeviceId: ''
 };
 
 export function loadSettings() {
@@ -24,7 +25,8 @@ export function loadSettings() {
       motionEnabled: parsed.motionEnabled !== undefined ? Boolean(parsed.motionEnabled) : DEFAULT_SETTINGS.motionEnabled,
       motionSensitivity: typeof parsed.motionSensitivity === 'number' ? parsed.motionSensitivity : DEFAULT_SETTINGS.motionSensitivity,
       cooldownSeconds: typeof parsed.cooldownSeconds === 'number' ? parsed.cooldownSeconds : DEFAULT_SETTINGS.cooldownSeconds,
-      twoKeyClickerMode: parsed.twoKeyClickerMode !== undefined ? Boolean(parsed.twoKeyClickerMode) : legacyTwoKey
+      twoKeyClickerMode: parsed.twoKeyClickerMode !== undefined ? Boolean(parsed.twoKeyClickerMode) : legacyTwoKey,
+      cameraDeviceId: typeof parsed.cameraDeviceId === 'string' ? parsed.cameraDeviceId : ''
     };
   } catch (_) {
     return { ...DEFAULT_SETTINGS, twoKeyClickerMode: legacyTwoKey };
@@ -36,7 +38,8 @@ export function saveSettings(settings) {
     motionEnabled: Boolean(settings.motionEnabled),
     motionSensitivity: Number(settings.motionSensitivity) || DEFAULT_SETTINGS.motionSensitivity,
     cooldownSeconds: Number(settings.cooldownSeconds) || DEFAULT_SETTINGS.cooldownSeconds,
-    twoKeyClickerMode: Boolean(settings.twoKeyClickerMode)
+    twoKeyClickerMode: Boolean(settings.twoKeyClickerMode),
+    cameraDeviceId: typeof settings.cameraDeviceId === 'string' ? settings.cameraDeviceId : ''
   };
   localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(normalized));
   localStorage.setItem(LEGACY_TWO_KEY_STORAGE_KEY, String(normalized.twoKeyClickerMode));

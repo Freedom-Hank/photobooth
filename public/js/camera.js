@@ -1,18 +1,61 @@
 /**
  * 攝影機與畫面合成模組：
+ * - 支援指定 deviceId 切換鏡頭（例如區分筆電內建鏡頭與 Insta360 等外接鏡頭）
  * - 自動依據目前畫布比例（橫式 4:3 / 16:9 或直式 3:4 / 9:16）置中裁切填滿鏡頭畫面
  * - 提供無鏡頭時的模擬預覽背景
  */
 
-export async function initCamera(videoEl, { onReady, onError } = {}) {
+export function stopCameraStream(videoEl) {
+  if (!videoEl || !videoEl.srcObject) return;
+  const tracks = videoEl.srcObject.getTracks?.() || [];
+  tracks.forEach((track) => track.stop());
+  videoEl.srcObject = null;
+}
+
+export async function listVideoDevices() {
+  if (!navigator.mediaDevices?.enumerateDevices) return [];
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  return devices.filter((device) => device.kind === 'videoinput');
+}
+
+export async function initCamera(videoEl, { deviceId = '', onReady, onError } = {}) {
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: 'user' },
+    stopCameraStream(videoEl);
+
+    const baseVideo = {
+      width: { ideal: 1280 },
+      height: { ideal: 960 }
+    };
+
+    const constraints = {
+      video: deviceId
+        ? { ...baseVideo, deviceId: { exact: deviceId } }
+        : { ...baseVideo, facingMode: 'user' },
       audio: false
-    });
+    };
+
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (firstErr) {
+      // 若指定的 deviceId 已拔除或找不到，自動退回預設鏡頭
+      if (deviceId) {
+        console.warn('指定鏡頭無法使用，已自動退回預設鏡頭:', firstErr);
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { ...baseVideo, facingMode: 'user' },
+          audio: false
+        });
+      } else {
+        throw firstErr;
+      }
+    }
+
     videoEl.srcObject = stream;
     await videoEl.play();
-    if (typeof onReady === 'function') onReady();
+
+    const activeTrack = stream.getVideoTracks()[0];
+    const activeDeviceId = activeTrack?.getSettings?.().deviceId || '';
+    if (typeof onReady === 'function') onReady(activeDeviceId);
     return true;
   } catch (err) {
     console.warn('無法取得攝影機:', err);
