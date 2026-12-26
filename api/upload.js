@@ -1,3 +1,5 @@
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 單張上限 10 MB
+
 /**
  * Vercel Serverless Function: 接收拍貼機 JPEG 圖片並快速存入 Vercel Blob
  * 回傳無廣告的圖片直連網址與專屬手機下載頁網址
@@ -48,6 +50,10 @@ module.exports = async function handler(req, res) {
 
     if (!buffer || buffer.length === 0) {
       return res.status(400).json({ status: 'error', message: '未收到圖片資料' });
+    }
+
+    if (buffer.length > MAX_UPLOAD_BYTES) {
+      return res.status(413).json({ status: 'error', message: '圖片檔案過大（單張上限 10 MB）' });
     }
 
     const rawName = (req.query && req.query.filename) ? String(req.query.filename) : '';

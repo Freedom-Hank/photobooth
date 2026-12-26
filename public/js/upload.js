@@ -7,8 +7,8 @@ export function resolveUploadUrl(configuredUrl = '') {
   if (trimmed) return trimmed;
 
   const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
-  const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-  return isHttp && !isLocalhost ? '/api/upload' : '';
+  // 本機若使用 `vercel dev` 啟動，也可直接呼叫同網域 /api/upload
+  return isHttp ? '/api/upload' : '';
 }
 
 export async function uploadToVercel(blob, filename, endpointUrl) {

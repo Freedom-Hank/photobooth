@@ -30,15 +30,23 @@ if (footerEl) footerEl.textContent = cfg.footerText || meta.badge || 'EVENT PHOT
 const params = new URLSearchParams(window.location.search);
 const rawUrl = params.get('img') || '';
 
-let safeUrl = '';
-try {
-  const parsed = new URL(rawUrl);
-  if (parsed.protocol === 'https:') {
-    safeUrl = parsed.toString();
+function isAllowedImageUrl(urlStr) {
+  try {
+    const parsed = new URL(urlStr);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    // 僅允許 Vercel Blob 公開網域或同網域圖片，防止嵌入任意外部圖片
+    return (
+      host === window.location.hostname.toLowerCase() ||
+      host.endsWith('.public.blob.vercel-storage.com') ||
+      host.endsWith('.blob.vercel-storage.com')
+    );
+  } catch (_) {
+    return false;
   }
-} catch (_) {
-  safeUrl = '';
 }
+
+const safeUrl = isAllowedImageUrl(rawUrl) ? new URL(rawUrl).toString() : '';
 
 const imgEl = document.getElementById('photoImg');
 const loadingEl = document.getElementById('imgLoading');
