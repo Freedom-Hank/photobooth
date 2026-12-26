@@ -1,8 +1,8 @@
 /**
  * 音訊管理模組：
- * 1. 從 public/audio/ 抓取外部音檔（支援單檔或多檔隨機／輪播）
+ * 1. 從 public/audio/ 抓取外部迎賓音檔（支援單檔或多檔隨機／輪播）
  * 2. 若未設定音檔或檔案不存在，自動降級為無語音模式（不報錯）
- * 3. 提供免外部檔案的 Web Audio API 擬真相機快門音效
+ * 3. 內建共用 AudioContext 的擬真相機快門音效（免外部檔案）
  */
 
 async function checkAudioAvailable(url) {
@@ -22,6 +22,7 @@ export function createAudioManager(audioConfig = {}) {
   const mode = audioConfig.mode === 'sequential' ? 'sequential' : 'random';
 
   let availableFiles = [];
+  let sharedAudioCtx = null;
   let currentAudioEl = null;
   let seqIndex = 0;
 
@@ -76,22 +77,30 @@ export function createAudioManager(audioConfig = {}) {
   function playShutterSound() {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const audioCtx = new AudioCtx();
-      const bufferSize = audioCtx.sampleRate * 0.09;
-      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      if (!AudioCtx) return;
+      if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+        sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+
+      const bufferSize = Math.floor(sharedAudioCtx.sampleRate * 0.09);
+      const buffer = sharedAudioCtx.createBuffer(1, bufferSize, sharedAudioCtx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.018));
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sharedAudioCtx.sampleRate * 0.018));
       }
-      const noise = audioCtx.createBufferSource();
+
+      const noise = sharedAudioCtx.createBufferSource();
       noise.buffer = buffer;
 
-      const filter = audioCtx.createBiquadFilter();
+      const filter = sharedAudioCtx.createBiquadFilter();
       filter.type = 'bandpass';
       filter.frequency.value = 1800;
 
       noise.connect(filter);
-      filter.connect(audioCtx.destination);
+      filter.connect(sharedAudioCtx.destination);
       noise.start();
     } catch (_) {
       // 忽略音訊權限限制
