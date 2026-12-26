@@ -3,9 +3,9 @@ name: Sync Photobooth Photos to Google Drive
 on:
   # 支援手動在 GitHub Actions 頁面點「Run workflow」立即搬移一次
   workflow_dispatch:
-  # 每 15 分鐘自動執行一次（活動結束後可將下方兩行註解或於 Actions 頁面停用，以節省 Vercel Blob list 次數）
+  # 每 15 分鐘自動執行一次（錯開整點尖峰：每小時 07、22、37、52 分；活動結束後可於 Actions 頁面停用）
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7,22,37,52 * * * *'
 
 jobs:
   sync-to-drive:
